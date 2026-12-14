@@ -29,7 +29,7 @@
   "devDependencies": {
     "@pagefind/default-ui": "^1.6.0",
     "@shikijs/themes": "^4.6.1",
-    "@shikijs/transformers": "^4.6.0",
+    "@shikijs/transformers": "^4.6.1",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.kebabcase": "^4.1.9",
     "pagefind": "^1.6.0",
