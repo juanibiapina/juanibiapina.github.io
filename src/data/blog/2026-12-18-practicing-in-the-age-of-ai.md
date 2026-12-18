@@ -4,6 +4,10 @@ description: "I failed to build Skydive well"
 pubDatetime: 2026-12-18T00:00:00Z
 tags:
   - blog
+  - ai
+  - agents
+  - learning
+  - craft
 ---
 
 I failed to build Skydive well. I wrote so much code, it didn't work.
