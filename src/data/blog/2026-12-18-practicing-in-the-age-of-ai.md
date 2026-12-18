@@ -10,7 +10,7 @@ I failed to build Skydive well. I wrote so much code, it didn't work.
 
 Try again ? ... YES
 
-I don't know, I feel like if you're not having fun with AI, try failing more. I fail to build the stuff I imagine. Then I try again, sometimes I never succeed. Sometimes I do. That's fun! So maybe imagine more crazy stuff so you can fail more?
+I don't know, I feel like if you're not having fun with AI, try failing more. I fail to build the stuff I imagine. Then I try again, sometimes I never succeed. Sometimes I do. That's fun! So maybe imagine more crazy stuff?
 
 Trying to rebuild a product yourself is a "practice". You may think of it as a "coding challenge", if you liked those (I didn't, but hey). Or you may think of it as developing your skills, you'd put in your resume: can operate agents to build complex software.
 
