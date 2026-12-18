@@ -1,6 +1,6 @@
 ---
 title: "Practicing in the age of AI"
-description: ""
+description: "I failed to build Skydive well"
 pubDatetime: 2026-12-18T00:00:00Z
 tags:
   - blog
