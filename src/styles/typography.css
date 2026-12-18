@@ -33,6 +33,12 @@
   blockquote {
     @apply break-words;
   }
+  mark {
+    @apply rounded bg-highlight-yellow px-1 text-foreground-bright;
+  }
+  mark.green {
+    @apply bg-highlight-green;
+  }
   :not(pre) > code {
     @apply rounded bg-muted p-1 break-words;
   }
