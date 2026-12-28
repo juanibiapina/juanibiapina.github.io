@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@pagefind/default-ui": "^1.6.0",
-    "@shikijs/themes": "^4.6.1",
+    "@shikijs/themes": "^4.8.2",
     "@shikijs/transformers": "^4.8.2",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.kebabcase": "^4.1.9",
