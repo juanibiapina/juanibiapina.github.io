@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=85358162e1'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=ff1581b32f'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -226,10 +226,10 @@ steer.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { wasm.phone_point(phone, e.clientX, e.clientY); return }
   if (e.pointerId !== finger) return
   if (shown & WALKS) {
-    // The middle of the stick comes along when the finger goes far.
+    // The middle of the stick comes along close to the finger, so that turning around needs only a small move.
     const [x, y] = [e.clientX - from[0], e.clientY - from[1]]
-    const far = Math.hypot(x, y)
-    if (far > 46) from = [e.clientX - x / far * 46, e.clientY - y / far * 46]
+    if (Math.abs(x) > 22) from[0] = e.clientX - Math.sign(x) * 22
+    if (Math.abs(y) > 34) from[1] = e.clientY - Math.sign(y) * 34
     wasm.phone_stick(phone, x / 40, y / 40)
     return
   }
@@ -280,11 +280,24 @@ function let_go(pad, i) {
   wasm.phone_press(phone, i, 0)
 }
 pads.forEach((pad, i) => {
-  pad.addEventListener('pointerdown', e => {
-    pad.setPointerCapture(e.pointerId)
+  const push = () => {
+    if (pad.classList.contains('down')) return
     pad.classList.add('down')
     wasm.phone_press(phone, i, 1)
+  }
+  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); push() })
+  // A thumb that holds one button and rolls onto another presses that too, as on a gamepad.
+  pad.addEventListener('pointermove', e => {
+    if (!pad.hasPointerCapture(e.pointerId)) return
+    pads.forEach((other, k) => {
+      if (other === pad || other.hidden) return
+      const box = other.getBoundingClientRect()
+      const on = e.clientX > box.left - 6 && e.clientX < box.right + 6 && e.clientY > box.top - 6 && e.clientY < box.bottom + 6
+      if (on && !other.classList.contains('down')) { other.classList.add('down'); wasm.phone_press(phone, k, 1); other.rolled = e.pointerId }
+      else if (!on && other.rolled === e.pointerId) { other.rolled = null; let_go(other, k) }
+    })
   })
+  for (const end of ['pointerup', 'pointercancel']) pad.addEventListener(end, e => pads.forEach((other, k) => { if (other.rolled === e.pointerId) { other.rolled = null; let_go(other, k) } }))
   for (const end of ['pointerup', 'pointercancel']) pad.addEventListener(end, () => let_go(pad, i))
 })
 
@@ -345,7 +358,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: '85358162e1', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: 'ff1581b32f', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
