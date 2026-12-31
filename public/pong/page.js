@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=ff1581b32f'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=aaabc378aa'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -188,7 +188,18 @@ function show(state) {
   say(phase)
   if (phase === PLAYS) stay_awake()
 }
+const hand = el('hand')
+let left = false
+try { left = localStorage.left === '1' } catch {}
+hand.addEventListener('click', e => {
+  e.stopPropagation()
+  left = !left
+  try { localStorage.left = left ? '1' : '0' } catch {}
+  say(shown & 255)
+})
 function say(phase) {
+  hand.hidden = phase !== TITLE && phase !== PAUSED
+  hand.textContent = left ? 'Buttons: left' : 'Buttons: right'
   const words = new TextDecoder().decode(said.view(wasm.phone_words(phone, said.at, said.count)).slice())
   const tap = mouse ? 'Click' : 'Tap'
   what.textContent = phase === PAUSED ? 'Paused' : words
@@ -197,7 +208,7 @@ function say(phase) {
   keys.textContent = phase === PAUSED && mouse ? words : ''
   // The names come for the buttons that show, in their order.
   if (phase === PLAYS) { const names = words.split('\n'); for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift() }
-  document.body.className = (mouse ? 'mouse' : '') + (phase === PLAYS ? ' plays' : '')
+  document.body.className = (mouse ? 'mouse' : left ? 'left' : '') + (phase === PLAYS ? ' plays' : '')
 }
 function frame() {
   requestAnimationFrame(frame)
@@ -249,11 +260,14 @@ addEventListener('pointerdown', e => { if (mouse !== (e.pointerType === 'mouse')
 
 const typing = e => e.target instanceof HTMLInputElement
 const KEYS = ['', 'Space', 'KeyE', 'KeyF', 'KeyQ', 'KeyX', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+// The same ones by the arrows, for who has the mouse in the left hand.
+const OTHERS = { Enter: 'KeyE', ShiftRight: 'KeyE', Period: 'KeyF', Comma: 'KeyQ' }
+const key_of = e => KEYS.indexOf(OTHERS[e.code] ?? e.code)
 const held = new Set()
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return
   const phase = shown & 255
-  const key = KEYS.indexOf(e.code)
+  const key = key_of(e)
   if (key > 0) e.preventDefault()
   if (e.repeat) return
   if (e.code === 'KeyP' && (phase === PLAYS || phase === PAUSED)) ask(phase === PLAYS ? PAUSE : RESUME)
@@ -262,7 +276,7 @@ addEventListener('keydown', e => {
   else if (key > 0) { held.add(key); wasm.phone_press(phone, key, 1) }
 })
 addEventListener('keyup', e => {
-  const key = KEYS.indexOf(e.code)
+  const key = key_of(e)
   if (held.delete(key)) wasm.phone_press(phone, key, 0)
 })
 addEventListener('blur', () => {
@@ -358,7 +372,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: 'ff1581b32f', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: 'aaabc378aa', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
