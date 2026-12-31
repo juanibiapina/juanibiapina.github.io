@@ -1,11 +1,11 @@
-// Shows a game of arcade/phone.blood in a browser, for fingers or for a mouse and keys. ?pong, ?breakout and ?invaders are the other games.
+// Shows a game of arcade/phone.blood in a browser, for fingers or for a mouse and keys. ?pong, ?breakout and ?invaders are the other games, and ?race starts at the race.
 const name = ['pong', 'breakout', 'invaders'].find(n => location.search === '?' + n) ?? 'pongout'
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=d2cbd576ba'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=067d934fa2'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -187,6 +187,8 @@ function say(phase) {
   go.textContent = [tap + ' to play', '', tap + ' to go on', tap + ' to play again'][phase]
   // A phone shows its buttons, and a keyboard does not say what it does.
   keys.textContent = phase === PAUSED && mouse ? words : ''
+  // The names come for the buttons that show, in their order.
+  if (phase === PLAYS) { const names = words.split('\n'); for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift() }
   document.body.className = (mouse ? 'mouse' : '') + (phase === PLAYS ? ' plays' : '')
 }
 function frame() {
@@ -273,7 +275,9 @@ function go_on() {
   if ((shown & 255) === ENDED && performance.now() - since < 700) return
   audio.resume()
   fill()
-  ask((shown & 255) === PAUSED ? RESUME : START)
+  const phase = shown & 255
+  if (phase === TITLE && location.search === '?race') wasm.phone_race(phone, performance.now())
+  else ask(phase === PAUSED ? RESUME : START)
 }
 addEventListener('contextmenu', e => e.preventDefault())
 document.addEventListener('visibilitychange', () => {
