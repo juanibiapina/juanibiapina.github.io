@@ -23,7 +23,7 @@
   #pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 52px; height: 52px; opacity: .5; }
   #pause::before { content: ""; display: block; width: 14px; height: 18px; margin: auto; border: solid #f2f2f2; border-width: 0 5px; }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
-  #over.title { justify-content: flex-end; padding-bottom: 17vh; }
+  #over.title { justify-content: flex-end; padding-bottom: 9vh; }
   #what { font-size: 28px; }
   #tell { display: flex; flex-direction: column; gap: 10px; align-items: center; width: min(440px, 86vw); }
   #tell div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -36,17 +36,19 @@
   #best { display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 14px; }
   #best table { border-spacing: 12px 3px; text-align: left; }
   #best td:nth-child(1), #best td:nth-child(4), #best td:nth-child(5) { text-align: right; }
+  #best td { white-space: nowrap; }
   #best tr.mine { color: #ffd23f; }
   #best i { display: inline-block; width: 11px; height: 7px; margin-right: 2px; }
+  #rank { margin: 0; color: #ffd23f; font-size: 16px; }
+  #over.title #ends { order: -1; }
+  #over.title #best table { font-size: 15px; }
   #sign { display: flex; gap: 8px; align-items: center; }
   #sign input { width: 190px; font: inherit; font-size: 16px; color: #ffd23f; background: #111; border: 2px solid #ffd23f; padding: 8px 10px; user-select: text; -webkit-user-select: text; touch-action: auto; }
   #sign button { border: 2px solid #ffd23f; color: #ffd23f; padding: 7px 12px; font-size: 14px; }
-  #show { position: fixed; right: calc(env(safe-area-inset-right) + 14px); top: calc(env(safe-area-inset-top) + 12px); padding: 12px; color: #6a6a6a; font-size: 14px; }
   #over:has(#tell:not([hidden])) { background: rgb(0 0 0 / .62); }
-  #over.best { background: #000; }
-  #over.best #what, #over.best #go { display: none; }
-  #over.best { justify-content: center; padding: 24px; }
-  @media (max-height: 460px) { #over { gap: 9px; padding: 10px; } #over.title { gap: 18px; padding: 24px 24px 17vh; } #what { font-size: 22px; } #best { font-size: 12px; } #best table { border-spacing: 9px 1px; } #menu { padding: 6px 28px; } }
+  @media (max-width: 460px) { #best { font-size: 12px; } #best table { border-spacing: 6px 3px; } #best i { width: 7px; margin-right: 1px; } #best td:nth-child(2) { max-width: 116px; overflow: hidden; text-overflow: ellipsis; } #sign input { width: 150px; } }
+  @media (max-height: 460px) and (min-width: 640px) { #ends { flex-wrap: nowrap; gap: 14px 26px; } #tell { width: 330px; gap: 7px; } #tell button { padding: 6px 9px; font-size: 12px; } #sign input { width: 150px; padding: 5px 8px; } #sign button { padding: 6px 9px; font-size: 12px; } }
+  @media (max-height: 460px) { #over { gap: 9px; padding: 10px; } #over.title { gap: 8px; padding: 10px 10px 3vh; } #over.title #what { font-size: 13px; } #over.title #best table { font-size: 13px; } #what { font-size: 22px; } #best { font-size: 12px; } #best table { border-spacing: 9px 1px; } #menu { padding: 6px 28px; } }
   #over.lists > * { display: none; }
   #over.title #what { font-size: 16px; color: #8c8c8c; order: 1; }
   #go { font-size: 20px; pointer-events: none; }
@@ -66,10 +68,10 @@
   <button id="heal" hidden>Heal</button>
 </div>
 <button id="pause" aria-label="Pause" hidden></button>
-<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="ends"><div id="best" hidden><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Enter</button></form><table></table></div><form id="tell" hidden>
+<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="ends"><div id="best" hidden><p id="rank"></p><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Put me on the list</button></form><table></table></div><form id="tell" hidden>
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">What you play is recorded, to make the game better.</small>
-</form></div><button id="show">Best</button><button id="menu" hidden>Menu</button></div>
-<script type="module" src="page.js?v=2221203a91"></script>
+</form></div><button id="menu" hidden>Menu</button></div>
+<script type="module" src="page.js?v=65e83092b0"></script>
 </html>

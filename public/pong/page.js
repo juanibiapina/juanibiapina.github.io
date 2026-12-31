@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=2221203a91'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=65e83092b0'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -181,7 +181,7 @@ function show(state) {
   menu.hidden = phase === TITLE
   tell.hidden = phase !== ENDED
   best.hidden = true
-  el('show').hidden = phase !== TITLE || name !== 'pongout'
+  if (phase === TITLE && name === 'pongout' && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
   if (phase !== PLAYS) send()
@@ -291,19 +291,20 @@ pads.forEach((pad, i) => {
 pause.addEventListener('click', () => ask(PAUSE))
 menu.addEventListener('click', e => { e.stopPropagation(); ask(MENU) })
 over.addEventListener('click', e => {
-  if (tell.contains(e.target) || best.contains(e.target)) return
-  // The list is over the title, and any touch closes it.
-  if (over.classList.contains('best')) { over.classList.remove('best'); best.hidden = true; return }
+  if ((shown & 255) === ENDED && (tell.contains(e.target) || best.contains(e.target))) return
   if ((shown & 255) === TITLE && wasm.phone_touch(phone, e.clientX, e.clientY, performance.now())) { audio.resume(); return }
   go_on()
 })
+// #gnop-10 starts at a part, by its place in the list that the letters of the title open. That is once, and after it
+// the game goes on where it was.
+let linked = /^#gnop-(\d+)$/.exec(location.hash)?.[1]
 function go_on() {
   // Who still taps to fire when the game ends has not asked for the next one.
   if ((shown & 255) === ENDED && performance.now() - since < 700) return
   audio.resume()
   fill()
-  // #gnop-10 starts at a part, by its place in the list that the letters of the title open.
-  const part = /^#gnop-(\d+)$/.exec(location.hash)?.[1]
+  const part = linked
+  linked = null
   const phase = shown & 255
   ask(phase === PAUSED ? RESUME : phase === TITLE && part ? 100 + Number(part) : START)
 }
@@ -344,7 +345,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: '2221203a91', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: '65e83092b0', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -399,22 +400,37 @@ function list_best({ top, mine }) {
     }
     return tr
   }
-  const rows = top.map((s, i) => row(i + 1, s))
-  if (mine && !top.some(s => s.mine)) rows.push(row(mine.place, { ...mine, mine: true }))
+  // The title, and a phone held sideways, have room for five.
+  const seen = top.slice(0, (shown & 255) === TITLE || innerHeight < 460 ? 5 : 10)
+  const rows = seen.map((s, i) => row(i + 1, s))
+  if (mine && !seen.some(s => s.mine)) rows.push(row(mine.place, { ...mine, mine: true }))
   best.querySelector('table').replaceChildren(...rows)
-  best.hidden = !rows.length && sign.hidden
+  if (!rows.length && !rank.textContent) rank.textContent = 'Nobody is on the list yet. Be the first!'
+  best.hidden = (shown & 255) === PLAYS || (shown & 255) === PAUSED
 }
-async function get_best() {
-  try { const answer = await fetch(`${RUNS}best?player=${player}`); if (answer.ok) list_best(await answer.json()) } catch {}
+const rank = el('rank')
+async function get_best(result) {
+  const more = result ? `&parts=${result[0]}&tenths=${result[1]}` : ''
+  try {
+    const answer = await fetch(`${RUNS}best?player=${player}${more}`)
+    if (!answer.ok) return
+    const list = await answer.json()
+    if (result) rank.textContent = `You are number ${list.would}!`
+    list_best(list)
+  } catch {}
 }
 async function enter_best() {
   const counts = wasm.phone_score(phone, tally.at, 3)
   mine_now = counts ? [...tally.view(3)] : null
   sign.hidden = !mine_now
-  if (!mine_now) return
+  rank.textContent = mine_now || name !== 'pongout' ? '' : 'Only games from the very start get on the list.'
+  if (name !== 'pongout') return
+  if (!mine_now) return get_best()
   try { who.value = localStorage.who ?? '' } catch {}
+  best.hidden = false
+  // Who is on the list already gets better there without asking.
   if (who.value) await put_best()
-  else { best.hidden = false; await get_best() }
+  else await get_best(mine_now)
 }
 async function put_best() {
   const [parts, tenths, losses] = mine_now
@@ -425,11 +441,12 @@ async function put_best() {
     if (!answer.ok) throw Error()
     try { localStorage.who = who.value.trim() } catch {}
     sign.hidden = true
-    list_best(await answer.json())
-  } catch { sign.hidden = false; best.hidden = false; who.select(); await get_best() }
+    const list = await answer.json()
+    rank.textContent = list.mine ? `You are number ${list.mine.place}` : ''
+    list_best(list)
+  } catch { sign.hidden = false; best.hidden = false; await get_best(mine_now) }
 }
 sign.addEventListener('submit', e => { e.preventDefault(); if (who.value.trim() && mine_now) { who.blur(); put_best() } })
-el('show').addEventListener('click', async e => { e.stopPropagation(); sign.hidden = true; await get_best(); if (!best.hidden) over.classList.add('best') })
 
 if (location.hash === '#replay') {
   // For runs/runs.ts, which has a recorded game to show.
