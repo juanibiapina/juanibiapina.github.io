@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=d883d46a05'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=61f74eb791'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -344,7 +344,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: 'd883d46a05', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: '61f74eb791', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
