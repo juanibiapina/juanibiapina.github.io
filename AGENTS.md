@@ -42,6 +42,7 @@ ogImage: "../../assets/blog/paper-first/hero.jpg"
 
 ## Key Files
 
+- `public/pong/` - Built games, served at juanm.dev/pong. Change them in the juanibiapina/games repo, where `./phone.sh publish` writes this directory
 - `src/config.ts` - Site identity, author, feature flags (`postPerPage`, `lightAndDarkMode`, etc.)
 - `src/constants.ts` - Social links and share links
 - `astro.config.ts` - Astro/Vite config, markdown plugins, shiki themes

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Pong</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f2f2f2; overscroll-behavior: none;
+    font: 16px ui-monospace, "Roboto Mono", monospace; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas, #steer, #over { position: fixed; inset: 0; width: 100%; height: 100%; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; touch-action: none; }
+  #pads { position: fixed; right: calc(env(safe-area-inset-right) + 14px); bottom: calc(env(safe-area-inset-bottom) + 14px); width: 176px; height: 260px; pointer-events: none; }
+  #pads button { position: absolute; pointer-events: auto; border: 3px solid; background: rgb(0 0 0 / .35); font-size: 13px; opacity: .75; }
+  #pads button.down { background: rgb(255 255 255 / .28); opacity: 1; }
+  #fire { right: 0; bottom: 0; width: 96px; height: 96px; color: #f2f2f2; }
+  #roll { right: 106px; bottom: 0; width: 70px; height: 96px; color: #4fd675; }
+  #blast { right: 0; bottom: 106px; width: 96px; height: 70px; color: #ffd23f; }
+  #burst { right: 106px; bottom: 106px; width: 70px; height: 70px; color: #3fa7ff; }
+  #heal { right: 0; bottom: 186px; width: 96px; height: 56px; color: #ff4d5e; }
+  #pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 52px; height: 52px; opacity: .5; }
+  #pause::before { content: ""; display: block; width: 14px; height: 18px; margin: auto; border: solid #f2f2f2; border-width: 0 5px; }
+  #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
+  #over.title { justify-content: flex-end; padding-bottom: 17vh; }
+  #what { font-size: 28px; }
+  #over.title #what { font-size: 16px; color: #8c8c8c; order: 1; }
+  #go { font-size: 20px; pointer-events: none; }
+  #keys { white-space: pre-line; line-height: 1.7; }
+  body.mouse #pads, body.mouse #pause { display: none; }
+  body.mouse.plays { cursor: none; }
+  #menu { color: #8c8c8c; padding: 14px 28px; }
+  [hidden] { display: none !important; }
+</style>
+<canvas id="screen"></canvas>
+<div id="steer"></div>
+<div id="pads">
+  <button id="fire" hidden>Fire</button>
+  <button id="roll" hidden>Roll</button>
+  <button id="blast" hidden>Blast</button>
+  <button id="burst" hidden>Burst</button>
+  <button id="heal" hidden>Heal</button>
+</div>
+<button id="pause" aria-label="Pause" hidden></button>
+<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><button id="menu" hidden>Menu</button></div>
+<script type="module" src="page.js?v=d2cbd576ba"></script>
+</html>
