@@ -1,11 +1,11 @@
-// Shows a game of arcade/phone.blood in a browser, for fingers or for a mouse and keys. ?pong, ?breakout and ?invaders are the other games, and ?race starts at the race.
+// Shows a game of arcade/phone.blood in a browser, for fingers or for a mouse and keys. ?pong, ?breakout and ?invaders are the other games.
 const name = ['pong', 'breakout', 'invaders'].find(n => location.search === '?' + n) ?? 'pongout'
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=067d934fa2'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=d883d46a05'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -18,7 +18,7 @@ function room(Kind, count) {
 
 const phone = wasm.phone_open()
 const heard = room(Float32Array, 5 * 256)
-const said = room(Uint8Array, 256)
+const said = room(Uint8Array, 400)
 let tris = room(Float32Array, 16 * 4096)
 
 // Drawing. Triangles come as ui.engine.TriInst: 64 bytes, with corners in points and linear colors, which are
@@ -159,6 +159,8 @@ function play(id, gain, pitch, pan, stops) {
 
 const [START, RESUME, PAUSE, MENU] = [0, 1, 2, 3]
 const [TITLE, PLAYS, PAUSED, ENDED] = [0, 1, 2, 3]
+const WALKS = 65536
+const LISTS = 131072
 const ask = which => wasm.phone_ask(phone, which, performance.now())
 let shown = -1
 // Whether the player has a mouse, until a finger or the mouse says otherwise.
@@ -175,8 +177,14 @@ function show(state) {
   })
   pause.hidden = phase !== PLAYS
   over.hidden = phase === PLAYS
-  over.className = phase === TITLE ? 'title' : ''
+  over.className = state & LISTS ? 'lists' : phase === TITLE ? 'title' : ''
   menu.hidden = phase === TITLE
+  tell.hidden = phase !== ENDED
+  best.hidden = true
+  el('show').hidden = phase !== TITLE || name !== 'pongout'
+  if (phase === ENDED) { ask_how(); enter_best() }
+  // Now is a good time to send, as nothing moves.
+  if (phase !== PLAYS) send()
   say(phase)
   if (phase === PLAYS) stay_awake()
 }
@@ -217,20 +225,33 @@ steer.addEventListener('pointerdown', e => {
 steer.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { wasm.phone_point(phone, e.clientX, e.clientY); return }
   if (e.pointerId !== finger) return
+  if (shown & WALKS) {
+    // The middle of the stick comes along when the finger goes far.
+    const [x, y] = [e.clientX - from[0], e.clientY - from[1]]
+    const far = Math.hypot(x, y)
+    if (far > 46) from = [e.clientX - x / far * 46, e.clientY - y / far * 46]
+    wasm.phone_stick(phone, x / 40, y / 40)
+    return
+  }
   wasm.phone_drag(phone, e.clientX - from[0], e.clientY - from[1])
   from = [e.clientX, e.clientY]
 })
-for (const end of ['pointerup', 'pointercancel']) steer.addEventListener(end, e => { if (e.pointerId === finger) finger = null })
+for (const end of ['pointerup', 'pointercancel']) steer.addEventListener(end, e => {
+  if (e.pointerId !== finger) return
+  finger = null
+  if (shown & WALKS) wasm.phone_stick(phone, 0, 0)
+})
 
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) wasm.phone_press(phone, 0, 0) })
 addEventListener('pointerdown', e => { if (mouse !== (e.pointerType === 'mouse')) { mouse = !mouse; say(shown & 255) } }, true)
 
 // Keys, in the order of KEYS in arcade/phone.blood, by where they are on the keyboard for those that move.
 
+const typing = e => e.target instanceof HTMLInputElement
 const KEYS = ['', 'Space', 'KeyE', 'KeyF', 'KeyQ', 'KeyX', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 const held = new Set()
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return
   const phase = shown & 255
   const key = KEYS.indexOf(e.code)
   if (key > 0) e.preventDefault()
@@ -269,19 +290,26 @@ pads.forEach((pad, i) => {
 
 pause.addEventListener('click', () => ask(PAUSE))
 menu.addEventListener('click', e => { e.stopPropagation(); ask(MENU) })
-over.addEventListener('click', go_on)
+over.addEventListener('click', e => {
+  if (tell.contains(e.target) || best.contains(e.target)) return
+  // The list is over the title, and any touch closes it.
+  if (over.classList.contains('best')) { over.classList.remove('best'); best.hidden = true; return }
+  if ((shown & 255) === TITLE && wasm.phone_touch(phone, e.clientX, e.clientY, performance.now())) { audio.resume(); return }
+  go_on()
+})
 function go_on() {
   // Who still taps to fire when the game ends has not asked for the next one.
   if ((shown & 255) === ENDED && performance.now() - since < 700) return
   audio.resume()
   fill()
+  // #gnop-10 starts at a part, by its place in the list that the letters of the title open.
+  const part = /^#gnop-(\d+)$/.exec(location.hash)?.[1]
   const phase = shown & 255
-  if (phase === TITLE && location.search === '?race') wasm.phone_race(phone, performance.now())
-  else ask(phase === PAUSED ? RESUME : START)
+  ask(phase === PAUSED ? RESUME : phase === TITLE && part ? 100 + Number(part) : START)
 }
 addEventListener('contextmenu', e => e.preventDefault())
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { ask(PAUSE); audio.suspend() } else audio.resume()
+  if (document.hidden) { ask(PAUSE); audio.suspend(); send() } else audio.resume()
 })
 
 /** The whole screen, held sideways, where the browser lets a page do that. */
@@ -298,5 +326,126 @@ async function stay_awake() {
   try { awake = await navigator.wakeLock.request('screen') } catch {}
 }
 
-navigator.serviceWorker?.register('offline.js').catch(() => {})
-requestAnimationFrame(frame)
+// What is played is recorded, and sent in pieces. runs/runs.ts plays it again.
+
+const RUNS = location.hostname === 'localhost' ? 'http://localhost:8787/pong-runs/' : 'https://juanm.dev/pong-runs/'
+const run = crypto.randomUUID()
+let player
+try { player = localStorage.player ??= crypto.randomUUID() } catch { player = crypto.randomUUID() }
+const tape = room(Uint8Array, 65536)
+const pieces = []
+let piece = 0
+let sending = null
+function send() {
+  for (let n; (n = wasm.phone_tape(phone, tape.at, tape.count)); ) pieces.push([piece++, tape.view(n).slice()])
+  return sending ??= send_pieces().finally(() => { sending = null })
+}
+async function send_pieces() {
+  try {
+    while (pieces.length) {
+      const [n, bytes] = pieces[0]
+      const about = new URLSearchParams({ n, player, game: name, version: 'd883d46a05', touch: mouse ? 0 : 1 })
+      const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
+      // What it does not want now it will not want later either, but for a flood.
+      if (answer.status === 429 || answer.status >= 500) break
+      pieces.shift()
+    }
+  } catch {}
+}
+
+const tell = el('tell')
+const words = el('words')
+const feels = [...el('feels').children]
+function ask_how() {
+  words.value = ''
+  feels.forEach(f => f.setAttribute('aria-pressed', false))
+  tell.classList.remove('sent')
+  el('fine').textContent = 'What you play is recorded, to make the game better.'
+}
+feels.forEach(f => f.addEventListener('click', () => f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true')))
+tell.addEventListener('submit', async e => {
+  e.preventDefault()
+  const felt = feels.filter(f => f.getAttribute('aria-pressed') === 'true').map(f => f.textContent).join(', ')
+  if (!felt && !words.value.trim()) return
+  const at = wasm.phone_note(phone, said.at, said.count)
+  const note = new TextDecoder().decode(said.view(at).slice())
+  words.blur()
+  try {
+    await send()
+    const answer = await fetch(`${RUNS}${run}/said?n=${piece}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note, feels: felt, words: words.value.trim() }) })
+    if (!answer.ok) throw Error()
+    ask_how()
+    el('fine').textContent = 'Thank you!'
+  } catch { el('fine').textContent = 'That did not get through. Try once more?' }
+})
+
+// The best, each with a name: how many parts, how long, and how many losses.
+
+const best = el('best')
+const sign = el('sign')
+const who = el('name')
+const COLORS = ['#ff4d5e', '#ff8a3d', '#ffd23f', '#4fd675', '#3fa7ff', '#a46bff', '#ff2e88', '#23e7ff', '#f2f2f2']
+const tally = room(Uint32Array, 3)
+let mine_now = null
+function list_best({ top, mine }) {
+  const row = (place, s) => {
+    const tr = document.createElement('tr')
+    if (s.mine) tr.className = 'mine'
+    const seconds = Math.floor(s.tenths / 10)
+    for (const text of [place, s.name, null, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, `×${s.losses}`]) {
+      const td = tr.insertCell()
+      if (text !== null) td.textContent = text
+      else for (let i = 0; i <= s.parts; i++) td.append(Object.assign(document.createElement('i'), { style: 'background:' + COLORS[i] }))
+    }
+    return tr
+  }
+  const rows = top.map((s, i) => row(i + 1, s))
+  if (mine && !top.some(s => s.mine)) rows.push(row(mine.place, { ...mine, mine: true }))
+  best.querySelector('table').replaceChildren(...rows)
+  best.hidden = !rows.length && sign.hidden
+}
+async function get_best() {
+  try { const answer = await fetch(`${RUNS}best?player=${player}`); if (answer.ok) list_best(await answer.json()) } catch {}
+}
+async function enter_best() {
+  const counts = wasm.phone_score(phone, tally.at, 3)
+  mine_now = counts ? [...tally.view(3)] : null
+  sign.hidden = !mine_now
+  if (!mine_now) return
+  try { who.value = localStorage.who ?? '' } catch {}
+  if (who.value) await put_best()
+  else { best.hidden = false; await get_best() }
+}
+async function put_best() {
+  const [parts, tenths, losses] = mine_now
+  try {
+    // The run has to be there before its result.
+    await send()
+    const answer = await fetch(`${RUNS}${run}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), parts, tenths, losses }) })
+    if (!answer.ok) throw Error()
+    try { localStorage.who = who.value.trim() } catch {}
+    sign.hidden = true
+    list_best(await answer.json())
+  } catch { sign.hidden = false; best.hidden = false; who.select(); await get_best() }
+}
+sign.addEventListener('submit', e => { e.preventDefault(); if (who.value.trim() && mine_now) { who.blur(); put_best() } })
+el('show').addEventListener('click', async e => { e.stopPropagation(); sign.hidden = true; await get_best(); if (!best.hidden) over.classList.add('best') })
+
+if (location.hash === '#replay') {
+  // For runs/runs.ts, which has a recorded game to show.
+  pause.style.display = over.style.display = 'none'
+  document.body.className = 'mouse'
+  const show_now = () => {
+    const count = wasm.phone_frame(phone, performance.now(), innerWidth, innerHeight)
+    if (count * 16 > tris.count) { tris.free(); tris = room(Float32Array, count * 32) }
+    draw(wasm.phone_tris(phone, tris.at, tris.count / 16))
+  }
+  window.replay = {
+    load(bytes) { const b = room(Uint8Array, bytes.length); b.view(bytes.length).set(bytes); wasm.phone_load(phone, b.at, bytes.length); b.free() },
+    go(steps) { wasm.phone_replay(phone, steps); return new Promise(done => requestAnimationFrame(() => { show_now(); done() })) },
+  }
+} else {
+  navigator.serviceWorker?.register('offline.js').catch(() => {})
+  setInterval(send, 12000)
+  requestAnimationFrame(frame)
+}
