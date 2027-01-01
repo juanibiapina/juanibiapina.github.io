@@ -90,6 +90,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix the ball in the boss fights of Breakout and Invaders, which flew to where the boss had been, whatever you aimed at. It goes where you steer it now
 - Fix a crash in Invaders when a bomb took your last heart just as the last ball fell
 - Make the robot's sword hit everything that it is seen to go through, such as bats overhead
 - Fix the bosses of Breakout and Invaders, which could fall to a single touch of the ball when it met their side
