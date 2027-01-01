@@ -27,6 +27,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Show your hearts, points, power and the boss's strength in the same places in every game, and draw hearts as hearts
 - Start every run with three hearts, and make healing a matter of cards. Without one nothing gives hearts back, and there are none to find
 - Take one heart from who plays with Vampire, not two
 - Stop giving you hearts back by themselves, between places or for beating someone. What you lose stays lost, unless you pick up a heart, use Heal or have a card for it
