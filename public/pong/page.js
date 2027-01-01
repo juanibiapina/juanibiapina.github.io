@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=aa817e7a0d'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=0a9e766628'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -182,7 +182,7 @@ function show(state) {
   tell.hidden = phase !== ENDED
   best.hidden = true
   if (phase !== ENDED) el('parts').replaceChildren()
-  if (phase === TITLE && document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  if (phase === TITLE) leave()
   if (phase === TITLE && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
@@ -211,9 +211,17 @@ function say(phase) {
   go.textContent = tap + (phase === PAUSED || shown & GOES_ON ? ' to continue the run' : phase === ENDED ? ' to start a new run' : ' to start a run')
   // A phone shows its buttons, and a keyboard does not say what it does.
   keys.textContent = phase === PAUSED && mouse ? words : ''
-  // The names come for the buttons that show, in their order.
-  if (phase === PLAYS) { const names = words.split('\n'); for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift() }
   document.body.className = (mouse ? 'mouse' : left ? 'left' : '') + (phase === PLAYS ? ' plays' : '')
+}
+// The same buttons can do something else in the next part. Their names come for those that show, in their order.
+let named = ''
+function name_pads() {
+  const words = new TextDecoder().decode(said.view(wasm.phone_words(phone, said.at, said.count)).slice())
+  const now = shown + words
+  if (now === named) return
+  named = now
+  const names = words.split('\n')
+  for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift()
 }
 function frame() {
   requestAnimationFrame(frame)
@@ -224,6 +232,7 @@ function frame() {
   const all = heard.view(cues * 5)
   for (let i = 0; i < cues; i++) play(...all.subarray(i * 5, i * 5 + 5))
   show(wasm.phone_state(phone))
+  if ((shown & 255) === PLAYS && !mouse) name_pads()
 }
 
 // Fingers.
@@ -366,11 +375,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { ask(PAUSE); audio.suspend(); send() } else audio.resume()
 })
 
-/** The whole screen, where the browser lets a page do that. It turns with the phone. */
+/** The whole screen, held sideways, where the browser lets a page do that. */
 async function fill() {
   if (document.fullscreenElement || !document.documentElement.requestFullscreen || !matchMedia('(pointer: coarse)').matches) return
-  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }) } catch {}
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    await screen.orientation.lock('landscape')
+  } catch {}
 }
+/** The phone can be held as its owner likes again. */
+function leave() {
+  try { screen.orientation.unlock() } catch {}
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+}
+// Who leaves the whole screen in the phone's own way wants to get out, so the game waits.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && (shown & 255) === PLAYS) ask(PAUSE) })
 let awake = null
 async function stay_awake() {
   if (awake && !awake.released) return
@@ -395,7 +414,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'aa817e7a0d', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '0a9e766628', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break

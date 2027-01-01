@@ -18,10 +18,13 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
-- Let the screen turn with your phone, and leave the full screen in the menu
+- Let go of the sideways screen in the menu, so that your phone turns back
 - Let you walk back in the western and the robot part
 - Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
 - Make the giant in the flight harder, with a burning second half
+- Go from the race to the western and on to the robot without a cut, under one sun that sinks, sets and makes way for the night
+- Make the race fair to dodge. What is red keeps to its lane, nobody attacks in sharp bends or at ramps, bends push you less, and walls have a wider way through
+- Show in the race which lane you are in, and where you will land from a leap
 - Rank the leaderboard by points
 - Call it a run from the start until you win, with all tries after a loss
 
@@ -33,6 +36,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix the names of the buttons in the robot part, where the sword was called Fire
 - Fix words about the game that were lost when you tapped beside the field before you sent them
 - Fix steering that stopped when a thumb landed just beside a button
 - Fix invisible walls in the western, the robot part and the shooter. What stops you can be seen now
