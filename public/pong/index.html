@@ -95,6 +95,8 @@
   #steps { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   #steps h2 { flex: 1; }
   #steps button { width: 44px; height: 44px; font-size: 20px; background: #24242c; }
+  #again { min-height: 44px; margin-top: 20px; padding: 0 14px; font-size: 13px; color: #a2a2ae; background: #18181e; }
+  #again[data-asks="1"] { color: #fff; background: #a3243a; }
   #steps button:disabled { color: #5c5c68; background: #121217; }
   #colors { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
   #colors button { --ink: #f2f2f2; min-height: 40px; padding: 0 9px; font-size: 12px; color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, #0b0b10); }
@@ -170,10 +172,10 @@
 </form></div><div id="links"><button id="list_deck">Your deck</button><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
 <div id="choose" hidden><h1></h1><div></div><section id="grows"></section><button id="none"></button></div>
 <div id="deck" class="sheet" hidden><header><button>Back</button><h1>Your deck</h1><div id="meter" aria-hidden="true"></div><span id="room" role="status"></span></header><main>
-  <section><p id="about_deck"></p><div id="inside"></div><div id="steps"><h2 id="level"></h2><button id="easier" aria-label="Easier">−</button><button id="harder" aria-label="Harder">+</button></div><p id="about_level"></p></section>
+  <section><p id="about_deck"></p><div id="inside"></div><div id="steps"><h2 id="level"></h2><button id="easier" aria-label="Easier">−</button><button id="harder" aria-label="Harder">+</button></div><p id="about_level"></p><button id="again"></button></section>
   <section id="found"><nav id="colors" aria-label="Colors"></nav><p id="about_color"></p><div id="cards"></div></section>
 </main></div>
 <div id="changes" class="sheet" hidden><header><button>Back</button><h1>What's new</h1></header><main></main></div>
 <div id="yours" class="sheet" hidden><header><button>Back</button><h1>Your runs</h1></header><main><p></p><table></table></main></div>
-<script type="module" src="page.js?v=ed13fcd6ae"></script>
+<script type="module" src="page.js?v=bab74c0f87"></script>
 </html>

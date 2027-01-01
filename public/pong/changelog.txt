@@ -6,6 +6,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Added
 
+- Add a way to start over without any cards, in your deck
 - Add cards, more than a hundred in five colors and white. Choose one after every place and before every big fight. Each color is a way to play: red plans, green reacts, yellow gambles, blue controls and black dares
 - Add your collection: every card that you choose stays yours, and you start the next run with a deck of them that gets larger the better you do
 - Add harder levels, which open up when you win

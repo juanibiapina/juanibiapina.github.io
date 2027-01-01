@@ -1,12 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
-import { picture } from './art.js?v=ed13fcd6ae'
+import { picture } from './art.js?v=bab74c0f87'
 
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=ed13fcd6ae'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=bab74c0f87'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -281,7 +281,8 @@ const KINDS = read(wasm.phone_kinds(list.at, list.count)).map(([name, color, say
 const cards_of = n => read(n).map(([name, text, price, kind, also, rank]) => ({ name, text, price, kind: +kind, also: +also, rank: +rank }))
 const CARDS = cards_of(wasm.phone_all(list.at, list.count))
 const cards_now = held => cards_of(wasm.phone_cards(phone, held ? 1 : 0, list.at, list.count))
-let mine = { found: [], deck: [], level: 1, far: 0, won: 0, top: 1 }
+const NOTHING = { found: [], deck: [], level: 1, far: 0, won: 0, top: 1 }
+let mine = { ...NOTHING }
 try { mine = { ...mine, ...JSON.parse(localStorage.cards ?? '{}') } } catch {}
 const keep_mine = () => { try { localStorage.cards = JSON.stringify(mine) } catch {} }
 // What the run that is played now began with.
@@ -403,6 +404,7 @@ function show_deck(tells = '') {
   el('about_level').textContent = (mine.level > 1 ? 'Tougher enemies and faster shots, for more points.' : 'The normal game. Above it, enemies are tougher and shots faster, for more points.') + wins
 
   const have = CARDS.filter(c => mine.found.includes(c.name))
+  el('again').hidden = !have.length && mine.top < 2
   if (shows >= 0 && !have.some(c => colors_of(c).includes(shows))) shows = -1
   const tab = (kind, name, n) => {
     const b = make('button', '', `${name} ${n}`)
@@ -426,7 +428,20 @@ function show_deck(tells = '') {
     return b
   }))
 }
-list_deck.addEventListener('click', e => { e.stopPropagation(); show_deck(); open_sheet(deck) })
+list_deck.addEventListener('click', e => { e.stopPropagation(); unsure(); show_deck(); open_sheet(deck) })
+/** Gives all cards, wins and levels back. The first tap only asks, as nothing can bring them back. */
+function unsure(asks = false) {
+  const b = el('again')
+  b.dataset.asks = asks ? '1' : ''
+  b.textContent = asks ? 'Tap again to lose all cards' : 'Start over'
+}
+el('again').addEventListener('click', () => {
+  if (!el('again').dataset.asks) return unsure(true)
+  mine = { ...NOTHING, found: [], deck: [] }
+  keep_mine()
+  unsure()
+  show_deck()
+})
 for (const [id, by] of [['easier', -1], ['harder', 1]]) el(id).addEventListener('click', () => { mine.level = Math.min(Math.max(mine.level + by, 1), mine.top); keep_mine(); show_deck() })
 /** The cards of the run, next to the pause and the end. */
 function show_held(phase) {
@@ -626,7 +641,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'ed13fcd6ae', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'bab74c0f87', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
