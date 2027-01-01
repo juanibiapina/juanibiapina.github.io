@@ -28,6 +28,7 @@
   body.left #pause { left: auto; right: calc(env(safe-area-inset-right) + 8px); }
   #hand { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 8px); padding: 14px; color: #8c8c8c; font-size: 13px; }
   body.mouse #hand { display: none; }
+  #news { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 8px); padding: 14px; color: #8c8c8c; font-size: 13px; text-decoration: none; }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
   #over.title { justify-content: flex-end; padding-bottom: 9vh; }
   #what { font-size: 28px; }
@@ -83,6 +84,6 @@
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">What you play is recorded, to make the game better.</small>
-</form></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
-<script type="module" src="page.js?v=f609fdf53e"></script>
+</form></div><a id="news" href="changes.html">What's new</a><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
+<script type="module" src="page.js?v=a5c8f6ac63"></script>
 </html>

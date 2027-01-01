@@ -1,0 +1,52 @@
+# Changelog
+
+What is new in Pong at https://juanm.dev/pong, by the day it came out.
+
+## 2027-01-01
+
+### Added
+
+- Add points, with a multiplier that each game raises in its own way
+- Add your points for each game to the end screen, next to your best so far
+- Add a choice between two powers at a time in Breakout, out of five
+- Add bricks that blow up in Breakout
+- Add a way to wake the Breakout boss early, by hitting its egg with the ball
+- Add a second form to the last boss
+- Add a visible change to the bosses of Invaders, the race and the western when they get harder
+- Add this list of changes
+
+### Changed
+
+- Rank the leaderboard by points
+
+### Removed
+
+- Remove the instructions from the race and the title screen
+- Remove the falling rocks from the western, which looked like shots
+
+## 2026-12-31
+
+### Added
+
+- Add the western and the fight of robots, with an ending
+- Add a leaderboard
+- Add a way to say what you think of the game when it ends
+- Add sound effects
+- Add controls for the left hand
+- Add three named opponents to the race, before its boss
+- Add the crash from the race into the desert
+- Add a clear health bar to the bosses of the shooter and the flight
+
+### Changed
+
+- Change jumps in the race so that you can fall off the sides
+- Make running, jumping and aiming easier in the western
+- Make the race slower, and its dangers visible earlier
+- Let the Invaders boss hold the balls while it attacks
+- Go on in the same game after a loss
+
+### Fixed
+
+- Fix a race that never ended when an opponent fell behind you
+- Fix rolls that went the wrong way in the shooter and the flight
+- Fix aliens that dived at you during the attacks of the Invaders boss
