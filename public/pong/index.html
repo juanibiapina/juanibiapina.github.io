@@ -31,12 +31,17 @@
   #links { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 8px); display: flex; }
   #links > * { padding: 14px; color: #8c8c8c; font-size: 13px; }
   /* All else here ignores a finger that drags, but these lists can be long. */
-  .sheet { position: fixed; inset: 0; overflow-y: auto; background: #000; touch-action: pan-y; padding: 0 calc(env(safe-area-inset-right) + 10px) 40px calc(env(safe-area-inset-left) + 10px); }
-  .sheet * { touch-action: pan-y; }
-  .sheet button { display: block; width: 100%; text-align: left; position: sticky; top: 0; padding: calc(env(safe-area-inset-top) + 22px) 14px 14px; color: #ffd23f; background: #000; }
-  .sheet h1 { font-size: 20px; margin: 8px 14px; }
-  .sheet p { margin: 8px 14px; color: #8c8c8c; }
-  #changes > div { max-width: 620px; margin: 0 auto; font-size: 15px; line-height: 1.6; }
+  /* The way back stays above the list, which scrolls by itself. */
+  .sheet { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; }
+  .sheet > header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 14px) 4px calc(env(safe-area-inset-left) + 4px); border-bottom: 2px solid #26262e; }
+  .sheet > header button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; color: #ffd23f; }
+  .sheet > header button::before { content: ""; width: 9px; height: 9px; border: solid; border-width: 0 0 3px 3px; transform: rotate(45deg); }
+  .sheet h1 { font-size: 18px; margin: 0; }
+  .sheet main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 10px); }
+  .sheet main, .sheet main * { touch-action: pan-y; }
+  .sheet p { margin: 8px 14px; color: #a2a2ae; }
+  .sheet button:focus-visible, .card:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+  #changes main > * { max-width: 620px; margin: 0 auto; font-size: 15px; line-height: 1.6; }
   #changes h2 { font-size: 17px; margin: 30px 14px 0; }
   #changes h3 { font-size: 14px; margin: 14px 14px 2px; }
   #changes ul { margin: 0 14px; padding-left: 20px; }
@@ -47,15 +52,18 @@
   #yours td:nth-child(2) { text-align: right; }
   #yours tr.top td:nth-child(2) { color: #ffd23f; }
   /* Cards: to choose from, in the collection, and as small ones next to a run. */
-  .card { --ink: #f2f2f2; position: relative; display: flex; flex-direction: column; gap: 8px; text-align: left; width: 214px; min-height: 178px; padding: 14px 14px 12px; border: 3px solid var(--ink); background: color-mix(in srgb, var(--ink) 13%, #08080c); }
-  .card.two { border-image: linear-gradient(135deg, var(--ink) 45%, var(--other) 55%) 1; }
-  .card b { font-size: 17px; line-height: 1.15; color: var(--ink); }
-  .card span { font-size: 13px; line-height: 1.4; }
-  .card em { font-style: normal; font-size: 13px; line-height: 1.35; color: #ff8a8a; }
-  .card small { margin-top: auto; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #a8a8b4; }
-  .card i { font-style: normal; letter-spacing: 2px; color: var(--ink); }
-  .card.in { background: color-mix(in srgb, var(--ink) 34%, #08080c); box-shadow: 0 0 0 2px #f2f2f2; }
-  .card.no { opacity: .38; }
+  .card { --ink: #f2f2f2; --other: var(--ink); --body: color-mix(in srgb, var(--ink) 12%, #0b0b10); display: flex; flex-direction: column; text-align: left; width: 214px; color: #f2f2f2; background: var(--body); }
+  .art { position: relative; flex: none; display: flex; align-items: center; justify-content: center; height: 92px; color: #0b0b10; background: linear-gradient(135deg, var(--ink) 50%, var(--other) 50%); }
+  .art svg { width: 60px; height: 60px; fill: currentColor; }
+  .says { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; }
+  .card b { font-size: 16px; line-height: 1.2; }
+  .card p { margin: 0; font-size: 13px; line-height: 1.4; color: #dcdce2; }
+  .card .price { color: #ff9c9c; }
+  .card small { margin-top: auto; padding-top: 4px; font-size: 12px; color: color-mix(in srgb, var(--ink) 70%, #f2f2f2); }
+  /* How many places a card takes in a deck. */
+  .blocks { display: flex; gap: 3px; }
+  .blocks i { width: 9px; height: 9px; background: currentColor; }
+  .art .blocks { position: absolute; left: 7px; top: 7px; }
   #choose { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px; background: rgb(0 0 0 / .5); touch-action: auto; }
   #choose h1 { margin: 0; font-size: 20px; font-weight: normal; }
   #choose > div { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
@@ -65,17 +73,46 @@
   #none { padding: 12px 22px; color: #b8b8b8; border: 2px solid #4a4a4a; }
   .mini { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 720px; }
   .mini span { font-size: 12px; padding: 3px 7px; border: 1px solid var(--ink); color: var(--ink); }
-  #deck .all { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 14px; }
-  #deck .all .card { display: flex; width: 200px; min-height: 160px; position: relative; padding: 12px; color: #f2f2f2; background: color-mix(in srgb, var(--ink) 13%, #08080c); }
-  #deck .all .card.in { background: color-mix(in srgb, var(--ink) 34%, #08080c); }
-  #deck .all .card * { touch-action: pan-y; }
-  #deck .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin: 4px 14px 16px; }
-  #deck .bar button { display: inline-block; position: static; width: auto; padding: 8px 14px; border: 2px solid #4a4a4a; color: #f2f2f2; background: none; }
-  #deck .bar button:disabled { color: #4a4a4a; }
-  #deck h2 { margin: 22px 14px 10px; font-size: 16px; }
-  #room { color: #ffd23f; }
-  @media (max-height: 460px) { #choose { gap: 7px; } #grows p { font-size: 10.5px; line-height: 1.35; } .card { width: 186px; min-height: 140px; padding: 10px; gap: 6px; } .card b { font-size: 15px; } .card span, .card em { font-size: 12px; line-height: 1.3; } #choose h1 { font-size: 16px; } #none { padding: 8px 18px; font-size: 13px; } #held { max-height: 44px; overflow: hidden; } }
-  @media (max-width: 460px) { #choose .card { width: 88vw; min-height: 0; } }
+  /* The deck is on the left, and all cards on the right. Held upright, one is above the other. */
+  #meter { display: flex; gap: 2px; }
+  #meter i { width: 15px; height: 15px; border: 2px solid #565662; }
+  #meter .full { border: 0; background: linear-gradient(135deg, var(--ink) 50%, var(--other) 50%); margin-left: -2px; width: 17px; }
+  #meter .first { margin-left: 2px; width: 15px; }
+  #room { flex: 1; font-size: 13px; color: #a2a2ae; }
+  #room.tells { color: #ffd23f; }
+  #deck main { display: grid; grid-template: minmax(0, 1fr) / 262px minmax(0, 1fr); gap: 0 14px; padding-block: 0; overflow: hidden; }
+  #deck main > section { overflow-y: auto; overscroll-behavior: contain; padding: 12px 0 calc(env(safe-area-inset-bottom) + 16px); }
+  #deck p { margin: 0; font-size: 13px; line-height: 1.45; }
+  #inside { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 20px; }
+  #inside button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding-right: 12px; text-align: left; font-size: 14px; background: color-mix(in srgb, var(--ink) 16%, #0b0b10); }
+  #inside svg { flex: none; align-self: stretch; width: 44px; height: 44px; padding: 7px; fill: #0b0b10; background: linear-gradient(135deg, var(--ink) 50%, var(--other) 50%); }
+  #inside span:not(.blocks) { flex: 1; }
+  #inside .blocks { color: var(--ink); }
+  #inside u { position: relative; width: 12px; height: 12px; }
+  #inside u::before, #inside u::after { content: ""; position: absolute; left: -1px; top: 5px; width: 14px; height: 2px; background: #a2a2ae; transform: rotate(45deg); }
+  #inside u::after { transform: rotate(-45deg); }
+  #deck h2 { margin: 0; font-size: 15px; }
+  #steps { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  #steps h2 { flex: 1; }
+  #steps button { width: 44px; height: 44px; font-size: 20px; background: #24242c; }
+  #steps button:disabled { color: #5c5c68; background: #121217; }
+  #colors { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  #colors button { --ink: #f2f2f2; min-height: 40px; padding: 0 9px; font-size: 12px; color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, #0b0b10); }
+  #colors button[aria-pressed=true] { color: #0b0b10; background: var(--ink); }
+  #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 10px; margin-top: 10px; }
+  #cards .card { width: auto; flex-direction: row; min-height: 104px; }
+  #cards .art { width: 66px; height: auto; }
+  #cards .art svg { width: 46px; height: 46px; }
+  #cards .says { padding: 9px 11px; gap: 3px; }
+  #cards .card b { font-size: 14px; }
+  #cards .card p { font-size: 12px; line-height: 1.35; }
+  #cards .in { --body: color-mix(in srgb, var(--ink) 30%, #0b0b10); position: relative; }
+  #cards .in::after { content: ""; position: absolute; inset: 0; border: 3px solid #f2f2f2; }
+  #cards .in small { color: #fff; font-weight: bold; }
+  #cards .no .art, #cards .no b, #cards .no p { opacity: .5; }
+  @media (max-width: 620px) { #deck main { display: block; overflow-y: auto; } #deck main > section { overflow: visible; } #deck main > section + section { border-top: 2px solid #26262e; } #room { flex: 1 0 100%; padding: 2px 14px 8px; } }
+  @media (max-height: 460px) { #choose { gap: 7px; } #grows p { font-size: 10.5px; line-height: 1.35; } #choose .card { width: 200px; } #choose .art { height: 58px; } #choose .art svg { width: 44px; height: 44px; } #choose .says { padding: 8px 10px; } .card b { font-size: 15px; } .card p { font-size: 12px; line-height: 1.3; } #choose h1 { font-size: 16px; } #none { padding: 8px 18px; font-size: 13px; } #held { max-height: 44px; overflow: hidden; } }
+  @media (max-width: 460px) { #choose .card { width: 88vw; flex-direction: row; } #choose .art { width: 72px; height: auto; } }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
   #over.title { justify-content: flex-end; padding-bottom: 9vh; }
   #what { font-size: 28px; }
@@ -132,8 +169,11 @@
   <small id="fine">Runs are recorded, to make the game better.</small>
 </form></div><div id="links"><button id="list_deck">Your deck</button><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
 <div id="choose" hidden><h1></h1><div></div><section id="grows"></section><button id="none"></button></div>
-<div id="deck" class="sheet" hidden><button>Back</button><h1>Your deck</h1><p id="about_deck"></p><div class="bar"><span id="room"></span><span>Level <b id="level"></b></span><span><button id="easier" aria-label="Level down">−</button> <button id="harder" aria-label="Level up">+</button></span></div><div id="found"></div></div>
-<div id="changes" class="sheet" hidden><div><button>Back</button><h1>What's new</h1><p>Careful: this gives away what comes later in the game.</p><main></main></div></div>
-<div id="yours" class="sheet" hidden><button>Back</button><h1>Your runs</h1><p></p><table></table></div>
-<script type="module" src="page.js?v=b12e85b910"></script>
+<div id="deck" class="sheet" hidden><header><button>Back</button><h1>Your deck</h1><div id="meter" aria-hidden="true"></div><span id="room" role="status"></span></header><main>
+  <section><p id="about_deck"></p><div id="inside"></div><div id="steps"><h2 id="level"></h2><button id="easier" aria-label="Easier">−</button><button id="harder" aria-label="Harder">+</button></div><p id="about_level"></p></section>
+  <section id="found"><nav id="colors" aria-label="Colors"></nav><p id="about_color"></p><div id="cards"></div></section>
+</main></div>
+<div id="changes" class="sheet" hidden><header><button>Back</button><h1>What's new</h1></header><main></main></div>
+<div id="yours" class="sheet" hidden><header><button>Back</button><h1>Your runs</h1></header><main><p></p><table></table></main></div>
+<script type="module" src="page.js?v=d4d14e4c7e"></script>
 </html>

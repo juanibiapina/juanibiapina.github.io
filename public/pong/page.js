@@ -1,10 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
+import { picture } from './art.js?v=d4d14e4c7e'
+
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=b12e85b910'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=d4d14e4c7e'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -285,18 +287,28 @@ const keep_mine = () => { try { localStorage.cards = JSON.stringify(mine) } catc
 // What the run that is played now began with.
 let brought = { level: 1 }
 const colors_of = c => c.also === c.kind ? [c.kind] : [c.kind, c.also]
+const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text })
+/** One block for each place that a card takes in a deck. */
+function blocks(c) {
+  const all = make('span', 'blocks')
+  all.append(...Array.from({ length: c.rank }, () => make('i', '')))
+  all.setAttribute('aria-label', c.rank === 1 ? 'takes 1 place' : `takes ${c.rank} places`)
+  return all
+}
+const inked = (node, c) => {
+  node.style.setProperty('--ink', KINDS[c.kind].color)
+  node.style.setProperty('--other', KINDS[c.also].color)
+  return node
+}
 function card(c, label = colors_of(c).map(k => KINDS[k].name).join(' and ')) {
-  const b = document.createElement('button')
-  b.className = 'card'
-  b.style.setProperty('--ink', KINDS[c.kind].color)
-  if (c.also !== c.kind) { b.classList.add('two'); b.style.setProperty('--other', KINDS[c.also].color) }
-  const put = (tag, text) => { if (text) b.append(Object.assign(document.createElement(tag), { textContent: text })) }
-  put('b', c.name)
-  put('span', c.text)
-  put('em', c.price)
-  const foot = document.createElement('small')
-  foot.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('i'), { textContent: '◆'.repeat(c.rank), ariaLabel: `strength ${c.rank}` }))
-  b.append(foot)
+  const b = inked(make('button', 'card'), c)
+  const art = make('div', 'art')
+  art.append(picture(c.name), blocks(c))
+  const says = make('div', 'says')
+  says.append(make('b', '', c.name), make('p', '', c.text))
+  if (c.price) says.append(make('p', 'price', c.price))
+  says.append(make('small', '', label))
+  b.append(art, says)
   return b
 }
 function deal() {
@@ -349,37 +361,60 @@ function bring() {
   list.view(bytes.length).set(bytes)
   wasm.phone_brings(phone, list.at, bytes.length)
 }
-function show_deck() {
+const places = n => n === 1 ? '1 place' : n + ' places'
+let shows = -1
+function show_deck(tells = '') {
+  const cards = mine.deck.map(name => CARDS.find(c => c.name === name)).filter(Boolean)
   const used = weighs(mine.deck)
-  el('about_deck').textContent = mine.found.length ? 'Cards that you choose in a run stay yours. Tap some to start the next run with them.' : 'Every card that you choose in a run stays yours, and can be in the deck that you start with. Play a run to find some.'
-  el('room').textContent = `${used} of ${space()} ◆ in use`
-  el('level').textContent = mine.level
+  const free = Math.max(space() - used, 0)
+  const put = (c, inside) => {
+    if (!inside && c.rank > free) return show_deck(`${c.name} needs ${places(c.rank)}. Take a card out.`)
+    mine.deck = inside ? mine.deck.filter(n => n !== c.name) : [...mine.deck, c.name]
+    keep_mine()
+    show_deck()
+  }
+  // Each place of the deck is a block, in the color of the card that is there.
+  el('meter').replaceChildren(...cards.flatMap(c => Array.from({ length: c.rank }, (_, i) => inked(make('i', i ? 'full' : 'full first'), c))), ...Array.from({ length: free }, () => make('i', '')))
+  el('room').textContent = tells || (space() ? `${used} of ${places(space())} taken` : '')
+  el('room').classList.toggle('tells', !!tells)
+  el('inside').replaceChildren(...cards.map(c => {
+    const b = inked(make('button', ''), c)
+    b.append(picture(c.name), make('span', '', c.name), blocks(c), make('u', ''))
+    b.setAttribute('aria-label', `Take ${c.name} out`)
+    b.addEventListener('click', () => put(c, true))
+    return b
+  }))
+  el('about_deck').textContent = !mine.found.length ? 'You start with no cards yet.' : cards.length ? 'You start every run with these. Strong cards take up to 3 places.' : 'Nothing in it yet. Tap a card to start your runs with it.'
+
+  el('level').textContent = `Difficulty ${mine.level}`
+  for (const id of ['easier', 'harder']) el(id).hidden = mine.top < 2
   el('easier').disabled = mine.level <= 1
   el('harder').disabled = mine.level >= mine.top
-  el('harder').title = mine.level >= mine.top ? 'Win on this level to get to the next one' : ''
-  el('found').replaceChildren(...KINDS.flatMap((k, kind) => {
-    const all = CARDS.filter(c => colors_of(c).includes(kind))
-    const have = all.filter(c => mine.found.includes(c.name))
-    if (!have.length) return []
-    const title = Object.assign(document.createElement('h2'), { textContent: `${k.name}: ${k.says}` })
-    title.style.color = k.color
-    const works = Object.assign(document.createElement('p'), { textContent: k.works })
-    const box = Object.assign(document.createElement('div'), { className: 'all' })
-    box.append(...have.map(c => {
-      const b = card(c)
-      const inside = mine.deck.includes(c.name)
-      b.classList.toggle('in', inside)
-      b.classList.toggle('no', !inside && used + c.rank > space())
-      b.addEventListener('click', () => {
-        if (inside) mine.deck = mine.deck.filter(n => n !== c.name)
-        else if (used + c.rank <= space()) mine.deck.push(c.name)
-        else return
-        keep_mine()
-        show_deck()
-      })
-      return b
-    }))
-    return [title, works, box]
+  const wins = mine.level >= mine.top && mine.top < 10 ? ` Win on ${mine.top} to open ${mine.top + 1}.` : ''
+  el('about_level').textContent = (mine.level > 1 ? 'Tougher enemies and faster shots, for more points.' : 'The normal game. Above it, enemies are tougher and shots faster, for more points.') + wins
+
+  const have = CARDS.filter(c => mine.found.includes(c.name))
+  if (shows >= 0 && !have.some(c => colors_of(c).includes(shows))) shows = -1
+  const tab = (kind, name, n) => {
+    const b = make('button', '', `${name} ${n}`)
+    if (kind >= 0) b.style.setProperty('--ink', KINDS[kind].color)
+    b.setAttribute('aria-pressed', shows === kind)
+    b.addEventListener('click', () => { shows = kind; show_deck(); el('found').scrollTop = 0 })
+    return b
+  }
+  const count = kind => have.filter(c => colors_of(c).includes(kind)).length
+  el('colors').hidden = !have.length
+  el('colors').replaceChildren(tab(-1, 'All', have.length), ...KINDS.flatMap((k, kind) => count(kind) ? [tab(kind, k.name, count(kind))] : []))
+  const k = KINDS[shows]
+  el('about_color').textContent = !have.length ? 'Your cards will be here. Every card that you get in a run is yours to keep.' : k ? `${k.says}. ${k.works}` : ''
+  el('cards').replaceChildren(...have.filter(c => shows < 0 || colors_of(c).includes(shows)).sort((a, b) => a.kind - b.kind).map(c => {
+    const inside = mine.deck.includes(c.name)
+    const b = card(c, inside ? 'In your deck' : c.rank > free ? 'No room: takes ' + places(c.rank) : 'Put in deck')
+    b.classList.toggle('in', inside)
+    b.classList.toggle('no', !inside && c.rank > free)
+    b.setAttribute('aria-pressed', inside)
+    b.addEventListener('click', () => put(c, inside))
+    return b
   }))
 }
 list_deck.addEventListener('click', e => { e.stopPropagation(); show_deck(); open_sheet(deck) })
@@ -582,7 +617,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'b12e85b910', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'd4d14e4c7e', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -730,13 +765,14 @@ list_yours.addEventListener('click', e => { e.stopPropagation(); show_yours() })
 const changes = el('changes')
 const deck = el('deck')
 const sheets = [yours, changes, deck]
-function open_sheet(sheet) { sheet.hidden = false; sheet.scrollTop = 0 }
+function open_sheet(sheet) { sheet.hidden = false; for (const part of sheet.querySelectorAll('*')) part.scrollTop = 0 }
 for (const sheet of sheets) sheet.querySelector('button').addEventListener('click', () => { sheet.hidden = true })
 /** Shows CHANGELOG.md, which ./phone.sh puts here as changelog.txt. */
 async function show_changes() {
   open_sheet(changes)
   const add = (to, tag, text) => to.appendChild(Object.assign(document.createElement(tag), { textContent: text }))
   const all = document.createDocumentFragment()
+  add(all, 'p', 'Careful: this gives away what comes later in the game.')
   const text = await fetch('changelog.txt', { cache: 'no-cache' }).then(a => a.ok ? a.text() : null).catch(() => null)
   if (text === null) add(all, 'p', 'The list could not be loaded. Try again later.')
   let list

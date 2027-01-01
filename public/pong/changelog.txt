@@ -25,6 +25,8 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Redesign the deck screen for a phone held sideways. It shows what is in your deck, how much room is left, and what the difficulty does
+- Give the cards a new look, with pictures
 - Let go of the sideways screen in the menu, so that your phone turns back
 - Let you walk back in the western and the robot part
 - Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
