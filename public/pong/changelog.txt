@@ -27,7 +27,6 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
-- Show your hearts, points, power and the boss's strength in the same places in every game, and draw hearts as hearts
 - Start every run with three hearts, and make healing a matter of cards. Without one nothing gives hearts back, and there are none to find
 - Take one heart from who plays with Vampire, not two
 - Stop giving you hearts back by themselves, between places or for beating someone. What you lose stays lost, unless you pick up a heart, use Heal or have a card for it
@@ -76,7 +75,6 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
-- Fix the bosses of Breakout and Invaders, which could fall to a single touch of the ball when it met their side
 - Fix the boss of the race, which could get stuck right in front of you, where nothing hurt it until its next opening
 - Fix a run in the menu that was gone after a look at what is new
 - Fix the names of the buttons in the robot part, where the sword was called Fire
