@@ -27,6 +27,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Start every run with six hearts instead of three
 - Keep your hearts as they are when you come to a new place, instead of filling them up
 - Show a healing around your ship while it goes on, when it is done and when something breaks it off, and say when you have no spark for it or nothing to heal
 - Make the serves of the two paddles easier to read: a paddle winds up first, and the ball burns when it comes, shows its way, and turns green once you have shot it back
