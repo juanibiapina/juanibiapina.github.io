@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=62960eaee7'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=ebeabf6a74'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -386,7 +386,7 @@ over.addEventListener('pointerdown', () => { wrote = document.activeElement?.mat
 over.addEventListener('click', e => {
   if (wrote && !e.target.closest('button, input')) { document.activeElement?.blur(); return }
   if ((shown & 255) === ENDED && (tell.contains(e.target) || best.contains(e.target))) return
-  if (!(shown & GOES_ON)) next_tape()
+  if ((shown & 255) === TITLE && !(shown & GOES_ON)) next_tape()
   if ((shown & 255) === TITLE && wasm.phone_touch(phone, e.clientX, e.clientY, performance.now())) { audio.resume(); return }
   go_on()
 })
@@ -454,7 +454,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '62960eaee7', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'ebeabf6a74', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
