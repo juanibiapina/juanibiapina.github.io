@@ -69,7 +69,6 @@
   #choose > div { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
   #choose .card { animation: deal .28s backwards; }
   @keyframes deal { from { transform: translateY(26px); opacity: 0; } }
-  #grows p { margin: 0; font-size: 12px; line-height: 1.5; text-align: center; opacity: .85; }
   #none { padding: 12px 22px; color: #b8b8b8; border: 2px solid #4a4a4a; }
   .mini { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 720px; }
   .mini span { font-size: 12px; padding: 3px 7px; border: 1px solid var(--ink); color: var(--ink); }
@@ -113,7 +112,7 @@
   #cards .in small { color: #fff; font-weight: bold; }
   #cards .no .art, #cards .no b, #cards .no p { opacity: .5; }
   @media (max-width: 620px) { #deck main { display: block; overflow-y: auto; } #deck main > section { overflow: visible; } #deck main > section + section { border-top: 2px solid #26262e; } #room { flex: 1 0 100%; padding: 2px 14px 8px; } }
-  @media (max-height: 460px) { #choose { gap: 7px; } #grows p { font-size: 10.5px; line-height: 1.35; } #choose .card { width: 200px; } #choose .art { height: 58px; } #choose .art svg { width: 44px; height: 44px; } #choose .says { padding: 8px 10px; } .card b { font-size: 15px; } .card p { font-size: 12px; line-height: 1.3; } #choose h1 { font-size: 16px; } #none { padding: 8px 18px; font-size: 13px; } #held { max-height: 44px; overflow: hidden; } }
+  @media (max-height: 460px) { #choose { gap: 7px; } #choose .card { width: 200px; } #choose .art { height: 58px; } #choose .art svg { width: 44px; height: 44px; } #choose .says { padding: 8px 10px; } .card b { font-size: 15px; } .card p { font-size: 12px; line-height: 1.3; } #choose h1 { font-size: 16px; } #none { padding: 8px 18px; font-size: 13px; } #held { max-height: 44px; overflow: hidden; } }
   @media (max-width: 460px) { #choose .card { width: 88vw; flex-direction: row; } #choose .art { width: 72px; height: auto; } }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
   #over.title { justify-content: flex-end; padding-bottom: 9vh; }
@@ -169,12 +168,12 @@
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">Runs are recorded, to make the game better.</small>
 </form></div><div id="links"><button id="list_deck">Your deck</button><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
-<div id="choose" hidden><h1></h1><div></div><section id="grows"></section><button id="none"></button></div>
+<div id="choose" hidden><h1></h1><div></div><button id="none"></button></div>
 <div id="deck" class="sheet" hidden><header><button>Back</button><h1>Your deck</h1><div id="meter" aria-hidden="true"></div><span id="room" role="status"></span></header><main>
   <section><p id="about_deck"></p><div id="inside"></div><div id="steps"><h2 id="level"></h2><button id="easier" aria-label="Easier">−</button><button id="harder" aria-label="Harder">+</button></div><p id="about_level"></p><button id="again"></button></section>
-  <section id="found"><nav id="colors" aria-label="Colors"></nav><p id="about_color"></p><div id="cards"></div></section>
+  <section id="found"><nav id="colors" aria-label="Colors"></nav><p id="about_found"></p><div id="cards"></div></section>
 </main></div>
 <div id="changes" class="sheet" hidden><header><button>Back</button><h1>What's new</h1></header><main></main></div>
 <div id="yours" class="sheet" hidden><header><button>Back</button><h1>Your runs</h1></header><main><p></p><table></table></main></div>
-<script type="module" src="page.js?v=8daea32bb2"></script>
+<script type="module" src="page.js?v=11a51b268e"></script>
 </html>

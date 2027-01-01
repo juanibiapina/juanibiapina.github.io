@@ -1,12 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
-import { picture } from './art.js?v=8daea32bb2'
+import { picture } from './art.js?v=11a51b268e'
 
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=8daea32bb2'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=11a51b268e'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -282,7 +282,7 @@ document.addEventListener('pointerlockchange', () => {
 const choose = el('choose')
 const list = room(Uint8Array, 40000)
 const read = n => new TextDecoder().decode(list.view(n).slice()).split('\n').filter(Boolean).map(line => line.split('\t'))
-const KINDS = read(wasm.phone_kinds(list.at, list.count)).map(([name, color, says, works]) => ({ name, says, works, color: '#' + Number(color).toString(16).padStart(6, '0') }))
+const KINDS = read(wasm.phone_kinds(list.at, list.count)).map(([name, color]) => ({ name, color: '#' + Number(color).toString(16).padStart(6, '0') }))
 const cards_of = n => read(n).map(([name, text, price, kind, also, rank, power]) => ({ name, text, price, kind: +kind, also: +also, rank: +rank, power: power === '1' }))
 const CARDS = cards_of(wasm.phone_all(list.at, list.count))
 const cards_now = held => cards_of(wasm.phone_cards(phone, held ? 1 : 0, list.at, list.count))
@@ -338,12 +338,6 @@ function deal() {
     b.style.animationDelay = i * 70 + 'ms'
     b.addEventListener('click', () => take(i))
     return b
-  }))
-  const there = [...new Set(cards_now(false).flatMap(colors_of))].sort()
-  el('grows').replaceChildren(...there.map(k => {
-    const line = Object.assign(document.createElement('p'), { textContent: `${KINDS[k].name}: ${KINDS[k].says}. ${KINDS[k].works}` })
-    line.style.color = KINDS[k].color
-    return line
   }))
   el('none').textContent = 'No card'
 }
@@ -435,8 +429,7 @@ function show_deck(tells = '') {
   const count = kind => have.filter(c => colors_of(c).includes(kind)).length
   el('colors').hidden = !have.length
   el('colors').replaceChildren(tab(-1, 'All', have.length), ...KINDS.flatMap((k, kind) => count(kind) ? [tab(kind, k.name, count(kind))] : []))
-  const k = KINDS[shows]
-  el('about_color').textContent = !have.length ? 'Your cards will be here. Every run brings you one, and the further you get the stronger it can be.' : k ? `${k.says}. ${k.works}` : ''
+  el('about_found').textContent = have.length ? '' : 'Your cards will be here. Every run brings you one, and the further you get the stronger it can be.'
   el('cards').replaceChildren(...have.filter(c => shows < 0 || colors_of(c).includes(shows)).sort((a, b) => a.kind - b.kind).map(c => {
     const inside = mine.deck.includes(c.name)
     const was = !inside && c.power ? power_in(mine.deck) : undefined
@@ -662,7 +655,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '8daea32bb2', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '11a51b268e', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
