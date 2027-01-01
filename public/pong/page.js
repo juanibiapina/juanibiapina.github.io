@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=0a9e766628'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=9b447adc90'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -187,6 +187,7 @@ function show(state) {
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
   if (phase !== PLAYS) send()
+  if (phase !== PLAYS && holds()) document.exitPointerLock()
   say(phase)
   if (phase === PLAYS) stay_awake()
 }
@@ -235,11 +236,37 @@ function frame() {
   if ((shown & 255) === PLAYS && !mouse) name_pads()
 }
 
+// The mouse. The browser holds it while it plays, as a click next to the page would pause the game. It then only
+// tells how far the mouse went, so where it is gets counted here.
+
+const steer = el('steer')
+const spot = [innerWidth / 2, innerHeight / 2]
+const holds = () => document.pointerLockElement === steer
+function hold() {
+  if (!mouse || holds()) return
+  // Who let go with Escape gets it held again only after a second. Until then the next click asks again.
+  try { steer.requestPointerLock?.()?.catch(() => {}) } catch {}
+}
+for (const kind of ['pointermove', 'pointerdown']) addEventListener(kind, e => {
+  if (e.pointerType === 'mouse' && !holds()) [spot[0], spot[1]] = [e.clientX, e.clientY]
+}, true)
+addEventListener('mousemove', e => {
+  if (!holds()) return
+  spot[0] = Math.min(Math.max(spot[0] + e.movementX, 0), innerWidth)
+  spot[1] = Math.min(Math.max(spot[1] + e.movementY, 0), innerHeight)
+  wasm.phone_point(phone, ...spot)
+})
+document.addEventListener('pointerlockchange', () => {
+  const plays = (wasm.phone_state(phone) & 255) === PLAYS
+  // The browser keeps the Escape that lets go of the mouse for itself.
+  if (!holds() && plays) ask(PAUSE)
+  else if (holds() && !plays) document.exitPointerLock()
+})
+
 // Fingers.
 
 let finger = null
 let from = [0, 0]
-const steer = el('steer')
 // A thumb that lands just beside a button means that button. Otherwise it would steer, and the other thumb could not.
 const BESIDE = 34
 const missed = new Map()
@@ -254,7 +281,7 @@ function pad_near(x, y) {
   return best
 }
 steer.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') { if (e.button === 0) { wasm.phone_point(phone, e.clientX, e.clientY); wasm.phone_press(phone, 0, 1) } return }
+  if (e.pointerType === 'mouse') { hold(); if (e.button === 0) { wasm.phone_point(phone, ...spot); wasm.phone_press(phone, 0, 1) } return }
   steer.setPointerCapture(e.pointerId)
   const pad = pad_near(e.clientX, e.clientY)
   if (pad >= 0) { missed.set(e.pointerId, pad); push_pad(pads[pad], pad); return }
@@ -264,7 +291,7 @@ steer.addEventListener('pointerdown', e => {
   if (shown & WALKS) wasm.phone_stick(phone, 0, 0)
 })
 steer.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { wasm.phone_point(phone, e.clientX, e.clientY); return }
+  if (e.pointerType === 'mouse') { if (!holds()) wasm.phone_point(phone, ...spot); return }
   if (e.pointerId !== finger) return
   if (shown & WALKS) {
     // The middle of the stick comes along close to the finger, so that turning around needs only a small move.
@@ -301,7 +328,9 @@ addEventListener('keydown', e => {
   const key = key_of(e)
   if (key > 0) e.preventDefault()
   if (e.repeat) return
-  if (e.code === 'KeyP' && (phase === PLAYS || phase === PAUSED)) ask(phase === PLAYS ? PAUSE : RESUME)
+  if (e.code === 'KeyP' && (phase === PLAYS || phase === PAUSED)) { if (phase === PAUSED) hold(); ask(phase === PLAYS ? PAUSE : RESUME) }
+  // Some browsers also pass on the Escape that let go of the mouse, which has paused the game already.
+  else if (e.code === 'Escape' && phase === PAUSED && performance.now() - since < 300) return
   else if (e.code === 'Escape' && phase !== TITLE) ask(phase === PLAYS ? PAUSE : MENU)
   else if (e.code === 'Space' && phase !== PLAYS) go_on()
   else if (key > 0) { held.add(key); wasm.phone_press(phone, key, 1) }
@@ -365,6 +394,7 @@ function go_on() {
   if ((shown & 255) === ENDED && performance.now() - since < 700) return
   audio.resume()
   fill()
+  hold()
   const part = linked
   linked = null
   const phase = shown & 255
@@ -414,7 +444,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '0a9e766628', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '9b447adc90', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break

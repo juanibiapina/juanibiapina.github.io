@@ -39,6 +39,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Fix the names of the buttons in the robot part, where the sword was called Fire
 - Fix words about the game that were lost when you tapped beside the field before you sent them
 - Fix steering that stopped when a thumb landed just beside a button
+- Fix the mouse leaving the game on a computer, where a click then paused it. Pause with P or Escape to get it back
 - Fix invisible walls in the western, the robot part and the shooter. What stops you can be seen now
 
 ## 2026-12-31
