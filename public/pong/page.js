@@ -1,11 +1,10 @@
-// Shows a game of arcade/phone.blood in a browser, for fingers or for a mouse and keys. ?pong, ?breakout and ?invaders are the other games.
-const name = ['pong', 'breakout', 'invaders'].find(n => location.search === '?' + n) ?? 'pongout'
+// Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=87b18a0970'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=90f8937ada'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -161,6 +160,7 @@ const [START, RESUME, PAUSE, MENU] = [0, 1, 2, 3]
 const [TITLE, PLAYS, PAUSED, ENDED] = [0, 1, 2, 3]
 const WALKS = 65536
 const LISTS = 131072
+const GOES_ON = 262144
 const ask = which => wasm.phone_ask(phone, which, performance.now())
 let shown = -1
 // Whether the player has a mouse, until a finger or the mouse says otherwise.
@@ -182,7 +182,7 @@ function show(state) {
   tell.hidden = phase !== ENDED
   best.hidden = true
   if (phase !== ENDED) el('parts').replaceChildren()
-  if (phase === TITLE && name === 'pongout' && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
+  if (phase === TITLE && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
   if (phase !== PLAYS) send()
@@ -201,13 +201,13 @@ hand.addEventListener('click', e => {
 const news = el('news')
 news.addEventListener('click', e => e.stopPropagation())
 function say(phase) {
-  news.hidden = phase !== TITLE || name !== 'pongout'
+  news.hidden = phase !== TITLE
   hand.hidden = phase !== TITLE && phase !== PAUSED
   hand.textContent = left ? 'Buttons: left' : 'Buttons: right'
   const words = new TextDecoder().decode(said.view(wasm.phone_words(phone, said.at, said.count)).slice())
   const tap = mouse ? 'Click' : 'Tap'
   what.textContent = phase === PAUSED ? 'Paused' : words
-  go.textContent = [tap + ' to play', '', tap + ' to go on', tap + ' to play again'][phase]
+  go.textContent = tap + (phase === PAUSED || shown & GOES_ON ? ' to continue the run' : phase === ENDED ? ' to start a new run' : ' to start a run')
   // A phone shows its buttons, and a keyboard does not say what it does.
   keys.textContent = phase === PAUSED && mouse ? words : ''
   // The names come for the buttons that show, in their order.
@@ -393,7 +393,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: '87b18a0970', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '90f8937ada', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -409,7 +409,7 @@ function ask_how() {
   words.value = ''
   feels.forEach(f => f.setAttribute('aria-pressed', false))
   tell.classList.remove('sent')
-  el('fine').textContent = 'What you play is recorded, to make the game better.'
+  el('fine').textContent = 'Runs are recorded, to make the game better.'
 }
 feels.forEach(f => f.addEventListener('click', () => f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true')))
 tell.addEventListener('submit', async e => {
@@ -428,7 +428,7 @@ tell.addEventListener('submit', async e => {
   } catch { el('fine').textContent = 'That did not get through. Try once more?' }
 })
 
-// The best, each with a name: how many points, and how far that got.
+// The best runs, each with a name: how many points, and how far it got.
 
 const best = el('best')
 const sign = el('sign')
@@ -436,6 +436,7 @@ const who = el('name')
 const COLORS = ['#ff4d5e', '#ff8a3d', '#ffd23f', '#4fd675', '#3fa7ff', '#a46bff', '#ff2e88', '#23e7ff', '#f2f2f2']
 const PARTS = ['Pong', 'Breakout', 'Invaders', 'Shooter', 'Flight', 'Race', 'Western', 'Robot']
 const tally = room(Uint32Array, 16)
+const how_far = parts => parts < PARTS.length ? `part ${parts + 1} of ${PARTS.length}` : 'finished'
 const number = n => n.toLocaleString('en')
 let mine_now = null
 const cell = (tr, text) => { const td = tr.insertCell(); td.textContent = text; return td }
@@ -447,8 +448,8 @@ function list_best({ top, mine }) {
     cell(tr, s.name)
     // Who was there before there were points has none.
     cell(tr, s.points ? number(s.points) : '–')
-    const way = cell(tr, '')
-    for (let i = 0; i <= s.parts; i++) way.append(Object.assign(document.createElement('i'), { style: 'background:' + COLORS[i] }))
+    // By number, as the names would give away what comes later.
+    cell(tr, how_far(s.parts)).style.color = COLORS[s.parts]
     return tr
   }
   // The title, and a phone held sideways, have room for five.
@@ -459,7 +460,7 @@ function list_best({ top, mine }) {
   if (!rows.length && !rank.textContent) rank.textContent = 'Nobody is on the list yet. Be the first!'
   best.hidden = (shown & 255) === PLAYS || (shown & 255) === PAUSED
 }
-/** The points of each part of this game, next to the most that there ever were on this device. */
+/** The points of each part of this run, next to the most that there ever were on this device. */
 function list_parts(points) {
   let most = []
   try { most = JSON.parse(localStorage.most ?? '[]') } catch {}
@@ -478,12 +479,13 @@ function list_parts(points) {
   try { localStorage.most = JSON.stringify(Array.from({ length: PARTS.length }, (_, i) => most[i] ?? 0)) } catch {}
 }
 const rank = el('rank')
+const this_run = ({ points, parts }) => `This run: ${number(points)} points, ${how_far(parts)}.`
 async function get_best(result) {
   try {
     const answer = await fetch(`${RUNS}best?player=${player}${result ? '&points=' + result.points : ''}`)
     if (!answer.ok) return
     const list = await answer.json()
-    if (result) rank.textContent = `${number(result.points)} points. You are number ${list.would}!`
+    if (result) rank.textContent = `${this_run(result)} That is number ${list.would}!`
     list_best(list)
   } catch {}
 }
@@ -493,8 +495,7 @@ async function enter_best() {
   const points = acts.reduce((a, b) => a + b, 0)
   mine_now = n && counts ? { parts, tenths, losses, points } : null
   sign.hidden = !mine_now
-  rank.textContent = mine_now || name !== 'pongout' ? '' : `${number(points)} points. Only games from the very start get on the list.`
-  if (name !== 'pongout') return
+  rank.textContent = mine_now ? '' : `${this_run({ points, parts })} Only runs from the very start get on the list.`
   list_parts(acts)
   if (!mine_now) return get_best()
   try { who.value = localStorage.who ?? '' } catch {}
@@ -512,7 +513,7 @@ async function put_best() {
     try { localStorage.who = who.value.trim() } catch {}
     sign.hidden = true
     const list = await answer.json()
-    rank.textContent = `${number(mine_now.points)} points.` + (list.mine ? ` You are number ${list.mine.place}` : '')
+    rank.textContent = this_run(mine_now) + (list.mine ? ` Your best run is number ${list.mine.place}.` : '')
     list_best(list)
   } catch { sign.hidden = false; best.hidden = false; await get_best(mine_now) }
 }

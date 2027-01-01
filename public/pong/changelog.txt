@@ -11,6 +11,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Add a choice between two powers at a time in Breakout, out of five
 - Add bricks that blow up in Breakout
 - Add a way to wake the Breakout boss early, by hitting its egg with the ball
+- Add how far each run got to the leaderboard
 - Add a second form to the last boss
 - Add a visible change to the bosses of Invaders, the race and the western when they get harder
 - Add this list of changes
@@ -21,9 +22,11 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
 - Make the giant in the flight harder, with a burning second half
 - Rank the leaderboard by points
+- Call it a run from the start until you win, with all tries after a loss
 
 ### Removed
 
+- Remove the separate Pong, Breakout and Invaders games
 - Remove the instructions from the race and the title screen
 - Remove the falling rocks from the western, which looked like shots
 
