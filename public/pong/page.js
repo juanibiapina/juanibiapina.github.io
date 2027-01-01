@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=abe21e871c'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=a188edc24b'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -377,17 +377,18 @@ pads.forEach((pad, i) => {
 
 pause.addEventListener('click', () => ask(PAUSE))
 menu.addEventListener('click', e => { e.stopPropagation(); ask(MENU) })
-// A tap next to a field closes the keyboard. It must not also go on with the run.
+// A tap next to a field closes the keyboard. It must not also start a new run.
 let wrote = false
 over.addEventListener('pointerdown', () => { wrote = document.activeElement?.matches('input') }, true)
 over.addEventListener('click', e => {
   if (wrote && !e.target.closest('button, input')) { document.activeElement?.blur(); return }
   if ((shown & 255) === ENDED && (tell.contains(e.target) || best.contains(e.target))) return
+  if (!(shown & GOES_ON)) next_tape()
   if ((shown & 255) === TITLE && wasm.phone_touch(phone, e.clientX, e.clientY, performance.now())) { audio.resume(); return }
   go_on()
 })
-// #gnop-10 starts at a part, by its place in the list that the letters of the title open. That is once, and after it
-// the game goes on where it was.
+// #gnop-10 starts at a part, by its place in the list that the letters of the title open. That is once, and the
+// run after it starts at the start.
 let linked = /^#gnop-(\d+)$/.exec(location.hash)?.[1]
 function go_on() {
   // Who still taps to fire when the game ends has not asked for the next one.
@@ -398,6 +399,7 @@ function go_on() {
   const part = linked
   linked = null
   const phase = shown & 255
+  if (phase !== PAUSED && !(shown & GOES_ON)) next_tape()
   ask(phase === PAUSED ? RESUME : phase === TITLE && part ? 100 + Number(part) : START)
 }
 addEventListener('contextmenu', e => e.preventDefault())
@@ -429,7 +431,7 @@ async function stay_awake() {
 // What is played is recorded, and sent in pieces. runs/runs.ts plays it again.
 
 const RUNS = location.hostname === 'localhost' ? 'http://localhost:8787/pong-runs/' : 'https://juanm.dev/pong-runs/'
-const run = crypto.randomUUID()
+let run = crypto.randomUUID()
 let player
 try { player = localStorage.player ??= crypto.randomUUID() } catch { player = crypto.randomUUID() }
 const tape = room(Uint8Array, 65536)
@@ -437,15 +439,20 @@ const pieces = []
 let piece = 0
 let sending = null
 function send() {
-  for (let n; (n = wasm.phone_tape(phone, tape.at, tape.count)); ) pieces.push([piece++, tape.view(n).slice()])
+  for (let n; (n = wasm.phone_tape(phone, tape.at, tape.count)); ) pieces.push([run, piece++, tape.view(n).slice()])
   return sending ??= send_pieces().finally(() => { sending = null })
+}
+/** Each run is recorded by itself. What there is of the one before goes out first. */
+function next_tape() {
+  send()
+  if (piece) [run, piece] = [crypto.randomUUID(), 0]
 }
 async function send_pieces() {
   try {
     while (pieces.length) {
-      const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'abe21e871c', touch: mouse ? 0 : 1 })
-      const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
+      const [of, n, bytes] = pieces[0]
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'a188edc24b', touch: mouse ? 0 : 1 })
+      const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
       pieces.shift()
@@ -556,9 +563,9 @@ async function get_best(result) {
 }
 async function enter_best() {
   const n = wasm.phone_score(phone, tally.at, 16)
-  const [parts, tenths, losses, counts, ...acts] = tally.view(n)
+  const [parts, tenths, counts, ...acts] = tally.view(n)
   const points = acts.reduce((a, b) => a + b, 0)
-  mine_now = n && counts ? { parts, tenths, losses, points } : null
+  mine_now = n && counts ? { parts, tenths, points } : null
   sign.hidden = !mine_now
   rank.textContent = mine_now ? '' : `${this_run({ points, parts })} Only runs from the very start get on the list.`
   list_parts(acts)
@@ -570,17 +577,18 @@ async function enter_best() {
   else await get_best(mine_now)
 }
 async function put_best() {
+  const [of, result] = [run, mine_now]
   try {
-    // The run has to be there before its result.
+    // The run has to be there before its result. The list still counts losses, from when a run went on after one.
     await send()
-    const answer = await fetch(`${RUNS}${run}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), ...mine_now }) })
+    const answer = await fetch(`${RUNS}${of}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), losses: 0, ...result }) })
     if (!answer.ok) throw Error()
     try { localStorage.who = who.value.trim() } catch {}
     sign.hidden = true
     const list = await answer.json()
-    rank.textContent = this_run(mine_now) + (list.mine ? ` Your best run is number ${list.mine.place}.` : '')
+    rank.textContent = this_run(result) + (list.mine ? ` Your best run is number ${list.mine.place}.` : '')
     list_best(list)
-  } catch { sign.hidden = false; best.hidden = false; await get_best(mine_now) }
+  } catch { sign.hidden = false; best.hidden = false; await get_best(result) }
 }
 sign.addEventListener('submit', e => { e.preventDefault(); if (who.value.trim() && mine_now) { who.blur(); put_best() } })
 
