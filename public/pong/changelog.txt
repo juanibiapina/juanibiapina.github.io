@@ -67,6 +67,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Removed
 
+- Remove the bricks that blow up from the wall in Breakout
 - Remove the gun from Breakout. The ball does all the work there, and the boss takes fewer hits
 - Remove the explanations of the colors from the card choice and the deck
 - Remove the white cards and the color white. If you had some, you get other cards for them
