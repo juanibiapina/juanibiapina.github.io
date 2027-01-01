@@ -82,6 +82,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 - Fix the bosses of Breakout and Invaders, which could fall to a single touch of the ball when it met their side
 - Fix the boss of the race, which could get stuck right in front of you, where nothing hurt it until its next opening
+- Fix the boss of the robot part, which could rush at you through the air while the warning was on the ground
 - Fix a run in the menu that was gone after a look at what is new
 - Fix the names of the buttons in the robot part, where the sword was called Fire
 - Fix words about the game that were lost when you tapped beside the field before you sent them
