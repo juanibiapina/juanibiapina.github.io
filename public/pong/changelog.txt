@@ -6,6 +6,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Added
 
+- Add an ending of its own to every place for when you lose your last heart
 - Add five cards that heal: Campfire, Heartwood, Full Bloom, Scavenger and Medkit
 - Add a way to start over without any cards, in your deck
 - Add cards, more than a hundred in five colors and white. Choose one after every place and before every big fight. Each color is a way to play: red plans, green reacts, yellow gambles, blue controls and black dares
