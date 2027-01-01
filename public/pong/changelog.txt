@@ -30,7 +30,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Fill your hearts up again at each new place, and bring back the hearts that lie around, the green strips in the race, and the Burst and Heal buttons of the flights
 - Make the game about as hard as it was before there were cards
 - End the game with the fight against Omega Gnop
-- Start a new leaderboard, as runs with cards do not compare
+- Bring back the leaderboard from before there were cards, without the runs that had some
 - Start a run more gently: the court fades in, the first ball counts down before it goes, and it comes slower until you hit one
 - Let bricks blow up too for who has Powder Keg
 - Show your hearts, points, power and the boss's strength in the same places in every game, and draw hearts as hearts
