@@ -30,6 +30,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Keep the track in view in the bends and leaps of the race, with a camera that turns along
 - Rank the leaderboard by points
 - Call it a run from the start until you win, with all tries after a loss
+- Say on the pause screen that a blast breaks a boss's attack
 
 ### Removed
 
