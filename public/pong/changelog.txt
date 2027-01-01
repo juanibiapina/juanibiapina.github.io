@@ -26,6 +26,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Make your hearts last the whole run. You get one back between places instead of four, pickups give one instead of two, and the green strips in the race run dry. Cards are how you get through
 - Replace all cards with 42 new ones that you can see at work. They give you powers, companions and things that happen on the screen, and no longer change numbers such as damage and points. Cards that you had are swapped for new ones
 - Give each color its own way to play: red kills them before they shoot, blue dodges and wipes shots away, green has fireflies and a beetle that fight along, yellow leaves it to luck, and black pays with hearts
 - Add a power to your deck, on a button of its own that works in every place. Blue ones fill while you hold your fire, red ones with every hit
