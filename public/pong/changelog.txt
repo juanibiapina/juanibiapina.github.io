@@ -44,6 +44,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix a run in the menu that was gone after a look at what is new
 - Fix the names of the buttons in the robot part, where the sword was called Fire
 - Fix words about the game that were lost when you tapped beside the field before you sent them
 - Fix steering that stopped when a thumb landed just beside a button

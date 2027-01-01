@@ -29,13 +29,18 @@
   #hand { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 8px); padding: 14px; color: #8c8c8c; font-size: 13px; }
   body.mouse #hand { display: none; }
   #links { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 8px); display: flex; }
-  #links > * { padding: 14px; color: #8c8c8c; font-size: 13px; text-decoration: none; }
-  /* All else here ignores a finger that drags, but this list can be long. */
-  #yours { position: fixed; inset: 0; overflow-y: auto; background: #000; touch-action: pan-y; padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 40px calc(env(safe-area-inset-left) + 10px); }
-  #yours * { touch-action: pan-y; }
-  #yours button { position: sticky; top: 0; padding: 14px; color: #ffd23f; background: #000; }
-  #yours h1 { font-size: 20px; margin: 8px 14px; }
-  #yours p { margin: 8px 14px; color: #8c8c8c; }
+  #links > * { padding: 14px; color: #8c8c8c; font-size: 13px; }
+  /* All else here ignores a finger that drags, but these lists can be long. */
+  .sheet { position: fixed; inset: 0; overflow-y: auto; background: #000; touch-action: pan-y; padding: 0 calc(env(safe-area-inset-right) + 10px) 40px calc(env(safe-area-inset-left) + 10px); }
+  .sheet * { touch-action: pan-y; }
+  .sheet button { display: block; width: 100%; text-align: left; position: sticky; top: 0; padding: calc(env(safe-area-inset-top) + 22px) 14px 14px; color: #ffd23f; background: #000; }
+  .sheet h1 { font-size: 20px; margin: 8px 14px; }
+  .sheet p { margin: 8px 14px; color: #8c8c8c; }
+  #changes > div { max-width: 620px; margin: 0 auto; font-size: 15px; line-height: 1.6; }
+  #changes h2 { font-size: 17px; margin: 30px 14px 0; }
+  #changes h3 { font-size: 14px; margin: 14px 14px 2px; }
+  #changes ul { margin: 0 14px; padding-left: 20px; }
+  .Added { color: #4fd675; } .Changed { color: #3fa7ff; } .Removed { color: #ff8a3d; } .Fixed { color: #ff4d5e; }
   #yours table { border-spacing: 14px 7px; font-size: 14px; }
   #yours td { white-space: nowrap; }
   #yours td:nth-child(1), #yours td:nth-child(4) { color: #8c8c8c; }
@@ -95,7 +100,8 @@
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">Runs are recorded, to make the game better.</small>
-</form></div><div id="links"><a id="news" href="changes.html">What's new</a><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
-<div id="yours" hidden><button>Back</button><h1>Your runs</h1><p></p><table></table></div>
-<script type="module" src="page.js?v=2a296057d1"></script>
+</form></div><div id="links"><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
+<div id="changes" class="sheet" hidden><div><button>Back</button><h1>What's new</h1><p>Careful: this gives away what comes later in the game.</p><main></main></div></div>
+<div id="yours" class="sheet" hidden><button>Back</button><h1>Your runs</h1><p></p><table></table></div>
+<script type="module" src="page.js?v=855a28ed9c"></script>
 </html>

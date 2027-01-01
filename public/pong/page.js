@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=2a296057d1'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=855a28ed9c'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -202,7 +202,6 @@ hand.addEventListener('click', e => {
   say(shown & 255)
 })
 const news = el('news')
-news.addEventListener('click', e => e.stopPropagation())
 function say(phase) {
   news.hidden = phase !== TITLE
   list_yours.hidden = phase !== TITLE && phase !== ENDED
@@ -326,7 +325,8 @@ const key_of = e => KEYS.indexOf(OTHERS[e.code] ?? e.code)
 const held = new Set()
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return
-  if (!yours.hidden) { if (e.code === 'Escape') yours.hidden = true; return }
+  const sheet = sheets.find(s => !s.hidden)
+  if (sheet) { if (e.code === 'Escape') sheet.hidden = true; return }
   const phase = shown & 255
   const key = key_of(e)
   if (key > 0) e.preventDefault()
@@ -454,7 +454,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '2a296057d1', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '855a28ed9c', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -593,11 +593,33 @@ function show_yours() {
     cell(tr, waits && k.run === run ? 'waiting' : !k.counts ? 'practice' : k.ended ? '' : 'left').style.color = '#8c8c8c'
     return tr
   }))
-  yours.hidden = false
-  yours.scrollTop = 0
+  open_sheet(yours)
 }
 list_yours.addEventListener('click', e => { e.stopPropagation(); show_yours() })
-yours.querySelector('button').addEventListener('click', () => { yours.hidden = true })
+
+// What lies over the title screen, so that a run that waits there is still there after it.
+const changes = el('changes')
+const sheets = [yours, changes]
+function open_sheet(sheet) { sheet.hidden = false; sheet.scrollTop = 0 }
+for (const sheet of sheets) sheet.querySelector('button').addEventListener('click', () => { sheet.hidden = true })
+/** Shows CHANGELOG.md, which ./phone.sh puts here as changelog.txt. */
+async function show_changes() {
+  open_sheet(changes)
+  const add = (to, tag, text) => to.appendChild(Object.assign(document.createElement(tag), { textContent: text }))
+  const all = document.createDocumentFragment()
+  const text = await fetch('changelog.txt', { cache: 'no-cache' }).then(a => a.ok ? a.text() : null).catch(() => null)
+  if (text === null) add(all, 'p', 'The list could not be loaded. Try again later.')
+  let list
+  for (const line of (text ?? '').split('\n')) {
+    if (line.startsWith('## ')) {
+      const day = new Date(line.slice(3) + 'T12:00')
+      add(all, 'h2', isNaN(day) ? line.slice(3) : day.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }))
+    } else if (line.startsWith('### ')) { add(all, 'h3', line.slice(4)).className = line.slice(4); list = add(all, 'ul', '') }
+    else if (line.startsWith('- ')) add(list, 'li', line.slice(2))
+  }
+  changes.querySelector('main').replaceChildren(all)
+}
+news.addEventListener('click', e => { e.stopPropagation(); show_changes() })
 
 const rank = el('rank')
 const this_run = ({ points, parts }) => `This run: ${number(points)} points, ${how_far(parts)}.`
