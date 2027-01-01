@@ -30,7 +30,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Show in the race which lane you are in, and where you will land from a leap
 - Keep the track in view in the bends and leaps of the race, with a camera that turns along
 - Keep the multiplier in Breakout when the ball comes back to your paddle. It cools slowly instead
-- Halve the multiplier when you drop a ball, also with others in play, and pay for spare balls at the end of Invaders
+- Make more balls worth it: with each one in play, bricks raise the multiplier more, but a ball you drop halves it. Spare balls pay at the end of Invaders
 - Rank the leaderboard by points
 - End the run when you lose. The next one starts from the beginning, and a run that you leave for the menu waits there as it was
 - Say on the pause screen that a blast breaks a boss's attack
