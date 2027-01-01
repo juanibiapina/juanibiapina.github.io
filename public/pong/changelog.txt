@@ -15,7 +15,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Add names for the places and for who got you there
 - Add points, with a multiplier that each game raises in its own way
 - Add your points for each game to the end screen, next to your best so far
-- Add a choice between two powers at a time in Breakout, out of five
+- Add a choice between two powers at a time in Breakout, out of four
 - Add bricks that blow up in Breakout
 - Add a way to wake the Breakout boss early, by hitting its egg with the ball
 - Add how far each run got to the leaderboard
@@ -66,6 +66,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Removed
 
+- Remove the gun from Breakout. The ball does all the work there, and the boss takes fewer hits
 - Remove the explanations of the colors from the card choice and the deck
 - Remove the white cards and the color white. If you had some, you get other cards for them
 - Remove Scavenger and Medkit for now. If you had one, you get another card for it
