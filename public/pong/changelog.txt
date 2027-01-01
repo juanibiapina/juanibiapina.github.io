@@ -26,6 +26,10 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Replace all cards with 42 new ones that you can see at work. They give you powers, companions and things that happen on the screen, and no longer change numbers such as damage and points. Cards that you had are swapped for new ones
+- Give each color its own way to play: red kills them before they shoot, blue dodges and wipes shots away, green has fireflies and a beetle that fight along, yellow leaves it to luck, and black pays with hearts
+- Add a power to your deck, on a button of its own that works in every place. Blue ones fill while you hold your fire, red ones with every hit
+- Raise the multiplier with every shot that only just misses you, also outside of the shooter
 - Make the last fight a clear duel. A ball that gets past somebody costs them a heart, both sides show theirs, and Gnop holds up a second ball before he throws it
 - Celebrate when you beat Gnop, instead of a screen that stands still
 - Bring one card home from each run, when it is over, instead of choosing cards again and again during the run. The further you get, the stronger the cards

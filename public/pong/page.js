@@ -1,12 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
-import { picture } from './art.js?v=bab74c0f87'
+import { picture } from './art.js?v=b1ecd33d16'
 
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=bab74c0f87'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=b1ecd33d16'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -230,7 +230,12 @@ function name_pads() {
   if (now === named) return
   named = now
   const names = words.split('\n')
-  for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift()
+  for (const pad of pads) if (!pad.hidden) {
+    pad.textContent = names.shift()
+    // A power has the color of its card.
+    const c = CARDS.find(c => c.name === pad.textContent)
+    pad.style.color = c ? KINDS[c.kind].color : ''
+  }
 }
 function frame() {
   requestAnimationFrame(frame)
@@ -278,12 +283,21 @@ const choose = el('choose')
 const list = room(Uint8Array, 40000)
 const read = n => new TextDecoder().decode(list.view(n).slice()).split('\n').filter(Boolean).map(line => line.split('\t'))
 const KINDS = read(wasm.phone_kinds(list.at, list.count)).map(([name, color, says, works]) => ({ name, says, works, color: '#' + Number(color).toString(16).padStart(6, '0') }))
-const cards_of = n => read(n).map(([name, text, price, kind, also, rank]) => ({ name, text, price, kind: +kind, also: +also, rank: +rank }))
+const cards_of = n => read(n).map(([name, text, price, kind, also, rank, power]) => ({ name, text, price, kind: +kind, also: +also, rank: +rank, power: power === '1' }))
 const CARDS = cards_of(wasm.phone_all(list.at, list.count))
 const cards_now = held => cards_of(wasm.phone_cards(phone, held ? 1 : 0, list.at, list.count))
 const NOTHING = { found: [], deck: [], level: 1, far: 0, won: 0, top: 1 }
 let mine = { ...NOTHING }
 try { mine = { ...mine, ...JSON.parse(localStorage.cards ?? '{}') } } catch {}
+// The cards of before were other ones. Who had some gets as many of these: the small ones first, and one of each color
+// after the other.
+{
+  const nth = c => CARDS.filter(o => o.kind === c.kind && o.rank === c.rank).indexOf(c)
+  const [there, gone] = [name => CARDS.some(c => c.name === name), mine.found.filter(name => !CARDS.some(c => c.name === name)).length]
+  mine.found = mine.found.filter(there)
+  mine.deck = mine.deck.filter(there)
+  if (gone) mine.found.push(...CARDS.filter(c => !mine.found.includes(c.name)).sort((a, b) => a.rank - b.rank || nth(a) - nth(b)).slice(0, gone).map(c => c.name))
+}
 const keep_mine = () => { try { localStorage.cards = JSON.stringify(mine) } catch {} }
 // What the run that is played now began with.
 let brought = { level: 1 }
@@ -301,7 +315,10 @@ const inked = (node, c) => {
   node.style.setProperty('--other', KINDS[c.also].color)
   return node
 }
-function card(c, label = colors_of(c).map(k => KINDS[k].name).join(' and ')) {
+const is_power = c => c.power ? 'Power, ' : ''
+/** The power of a deck. There is one button, so there is one of them. */
+const power_in = names => names.find(name => CARDS.find(c => c.name === name)?.power)
+function card(c, label = is_power(c) + colors_of(c).map(k => KINDS[k].name).join(' and ')) {
   const b = inked(make('button', 'card'), c)
   const art = make('div', 'art')
   art.append(picture(c.name), blocks(c))
@@ -317,14 +334,13 @@ function deal() {
   choose.querySelector('h1').textContent = 'Keep one card'
   choose.querySelector('div').replaceChildren(...cards_now(false).map((c, i) => {
     const same = k => held.filter(h => colors_of(h).includes(k)).length
-    const b = card(c, colors_of(c).map(k => KINDS[k].name + (same(k) ? ` ${same(k)}` : '')).join(', '))
+    const b = card(c, is_power(c) + colors_of(c).map(k => KINDS[k].name + (same(k) ? ` ${same(k)}` : '')).join(', '))
     b.style.animationDelay = i * 70 + 'ms'
     b.addEventListener('click', () => take(i))
     return b
   }))
   const there = [...new Set(cards_now(false).flatMap(colors_of))].sort()
-  // White has no focus to explain.
-  el('grows').replaceChildren(...there.filter(k => k < 5).map(k => {
+  el('grows').replaceChildren(...there.map(k => {
     const line = Object.assign(document.createElement('p'), { textContent: `${KINDS[k].name}: ${KINDS[k].says}. ${KINDS[k].works}` })
     line.style.color = KINDS[k].color
     return line
@@ -352,7 +368,7 @@ function keep_found() {
   for (const c of held) {
     if (mine.found.includes(c.name)) continue
     mine.found.push(c.name)
-    if (weighs(mine.deck) + c.rank <= space()) mine.deck.push(c.name)
+    if (weighs(mine.deck) + c.rank <= space() && !(c.power && power_in(mine.deck))) mine.deck.push(c.name)
   }
   keep_mine()
 }
@@ -362,7 +378,7 @@ const weighs = names => names.reduce((a, name) => a + (CARDS.find(c => c.name ==
 function bring() {
   // What does not fit any more stays at home.
   const names = []
-  for (const name of mine.deck) if (mine.found.includes(name) && weighs([...names, name]) <= space()) names.push(name)
+  for (const name of mine.deck) if (mine.found.includes(name) && weighs([...names, name]) <= space() && !(power_in(names) && power_in([name]))) names.push(name)
   mine.deck = names
   const others = mine.found.filter(name => !names.includes(name))
   const numbers = all => all.map(name => CARDS.findIndex(c => c.name === name)).filter(i => i >= 0)
@@ -378,8 +394,11 @@ function show_deck(tells = '') {
   const used = weighs(mine.deck)
   const free = Math.max(space() - used, 0)
   const put = (c, inside) => {
-    if (!inside && c.rank > free) return show_deck(`${c.name} needs ${places(c.rank)}. Take a card out.`)
-    mine.deck = inside ? mine.deck.filter(n => n !== c.name) : [...mine.deck, c.name]
+    // A power takes the place of the one that is there.
+    const out = inside ? c.name : c.power ? power_in(mine.deck) : ''
+    const rest = mine.deck.filter(n => n !== out)
+    if (!inside && c.rank > space() - weighs(rest)) return show_deck(`${c.name} needs ${places(c.rank)}. Take a card out.`)
+    mine.deck = inside ? rest : [...rest, c.name]
     keep_mine()
     show_deck()
   }
@@ -394,7 +413,7 @@ function show_deck(tells = '') {
     b.addEventListener('click', () => put(c, true))
     return b
   }))
-  el('about_deck').textContent = !mine.found.length ? 'You start with no cards yet.' : cards.length ? 'You start every run with these. Strong cards take up to 3 places.' : 'Nothing in it yet. Tap a card to start your runs with it.'
+  el('about_deck').textContent = !mine.found.length ? 'You start with no cards yet.' : cards.length ? 'You start every run with these. One of them can be a power, for the button. Strong cards take up to 3 places.' : 'Nothing in it yet. Tap a card to start your runs with it.'
 
   el('level').textContent = `Difficulty ${mine.level}`
   for (const id of ['easier', 'harder']) el(id).hidden = mine.top < 2
@@ -420,9 +439,11 @@ function show_deck(tells = '') {
   el('about_color').textContent = !have.length ? 'Your cards will be here. Every run brings you one, and the further you get the stronger it can be.' : k ? `${k.says}. ${k.works}` : ''
   el('cards').replaceChildren(...have.filter(c => shows < 0 || colors_of(c).includes(shows)).sort((a, b) => a.kind - b.kind).map(c => {
     const inside = mine.deck.includes(c.name)
-    const b = card(c, inside ? 'In your deck' : c.rank > free ? 'No room: takes ' + places(c.rank) : 'Put in deck')
+    const was = !inside && c.power ? power_in(mine.deck) : undefined
+    const fits = c.rank <= space() - used + weighs(was ? [was] : [])
+    const b = card(c, is_power(c) + (inside ? 'in your deck' : !fits ? 'no room: takes ' + places(c.rank) : was ? `put in for ${was}` : 'put in deck'))
     b.classList.toggle('in', inside)
-    b.classList.toggle('no', !inside && c.rank > free)
+    b.classList.toggle('no', !inside && !fits)
     b.setAttribute('aria-pressed', inside)
     b.addEventListener('click', () => put(c, inside))
     return b
@@ -641,7 +662,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'bab74c0f87', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'b1ecd33d16', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break

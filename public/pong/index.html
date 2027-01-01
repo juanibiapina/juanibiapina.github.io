@@ -18,7 +18,7 @@
   #fire { right: 0; bottom: 0; width: 96px; height: 96px; color: #f2f2f2; }
   #roll { right: 106px; bottom: 0; width: 70px; height: 96px; color: #4fd675; }
   #blast { right: 0; bottom: 106px; width: 96px; height: 70px; color: #ffd23f; }
-  #burst { right: 106px; bottom: 106px; width: 70px; height: 70px; color: #3fa7ff; }
+  #burst { right: 106px; bottom: 106px; width: 70px; height: 70px; color: #3fa7ff; font-size: 11.5px !important; }
   #heal { right: 0; bottom: 186px; width: 96px; height: 56px; color: #ff4d5e; }
   #pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 52px; height: 52px; opacity: .5; }
   #pause::before { content: ""; display: block; width: 14px; height: 18px; margin: auto; border: solid #f2f2f2; border-width: 0 5px; }
@@ -61,6 +61,7 @@
   .card .price { color: #ff9c9c; }
   .card small { margin-top: auto; padding-top: 4px; font-size: 12px; color: color-mix(in srgb, var(--ink) 70%, #f2f2f2); }
   /* How many places a card takes in a deck. */
+  .card small::first-letter { text-transform: uppercase; }
   .blocks { display: flex; gap: 3px; }
   .blocks i { width: 9px; height: 9px; background: currentColor; }
   .art .blocks { position: absolute; left: 7px; top: 7px; }
@@ -177,5 +178,5 @@
 </main></div>
 <div id="changes" class="sheet" hidden><header><button>Back</button><h1>What's new</h1></header><main></main></div>
 <div id="yours" class="sheet" hidden><header><button>Back</button><h1>Your runs</h1></header><main><p></p><table></table></main></div>
-<script type="module" src="page.js?v=bab74c0f87"></script>
+<script type="module" src="page.js?v=b1ecd33d16"></script>
 </html>
