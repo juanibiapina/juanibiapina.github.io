@@ -17,6 +17,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Let you walk back in the western and the robot part
 - Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
 - Make the giant in the flight harder, with a burning second half
 - Rank the leaderboard by points
@@ -25,6 +26,10 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 - Remove the instructions from the race and the title screen
 - Remove the falling rocks from the western, which looked like shots
+
+### Fixed
+
+- Fix invisible walls in the western, the robot part and the shooter. What stops you can be seen now
 
 ## 2026-12-31
 
