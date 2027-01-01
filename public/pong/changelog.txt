@@ -27,6 +27,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Start a run more gently: the court fades in, the first ball counts down before it goes, and it comes slower until you hit one
 - Let bricks blow up too for who has Powder Keg
 - Show your hearts, points, power and the boss's strength in the same places in every game, and draw hearts as hearts
 - Start every run with three hearts, and make healing a matter of cards. Without one nothing gives hearts back, and there are none to find
