@@ -6,6 +6,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Added
 
+- Add five cards that heal: Campfire, Heartwood, Full Bloom, Scavenger and Medkit
 - Add a way to start over without any cards, in your deck
 - Add cards, more than a hundred in five colors and white. Choose one after every place and before every big fight. Each color is a way to play: red plans, green reacts, yellow gambles, blue controls and black dares
 - Add your collection: every card that you choose stays yours, and you start the next run with a deck of them that gets larger the better you do
@@ -26,6 +27,8 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Start every run with three hearts, and make healing a matter of cards. Without one nothing gives hearts back, and there are none to find
+- Take one heart from who plays with Vampire, not two
 - Stop giving you hearts back by themselves, between places or for beating someone. What you lose stays lost, unless you pick up a heart, use Heal or have a card for it
 - Take two hearts from who plays with Vampire, as there is no healing between places to give up any more
 - Make your hearts last the whole run. You get one back between places instead of four, pickups give one instead of two, and the green strips in the race run dry. Cards are how you get through
@@ -61,6 +64,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Removed
 
+- Remove the Heal and Burst buttons of the flights, and the sparks that they took
 - Remove the separate Pong, Breakout and Invaders games
 - Remove the instructions from the race and the title screen
 - Remove the falling rocks from the western, which looked like shots

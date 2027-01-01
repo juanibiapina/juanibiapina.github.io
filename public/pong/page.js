@@ -1,12 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
-import { picture } from './art.js?v=d3c1cdd436'
+import { picture } from './art.js?v=298f3bc161'
 
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
-const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
+const pads = ['fire', 'roll', 'blast', 'burst'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=d3c1cdd436'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=298f3bc161'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -662,7 +662,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'd3c1cdd436', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '298f3bc161', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
