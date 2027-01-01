@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=a8b7d37b1b'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=9bbb91a39a'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -205,8 +205,8 @@ function say(phase) {
   const tap = mouse ? 'Click' : 'Tap'
   what.textContent = phase === PAUSED ? 'Paused' : words
   go.textContent = [tap + ' to play', '', tap + ' to go on', tap + ' to play again'][phase]
-  // A phone shows its buttons, and a keyboard does not say what it does.
-  keys.textContent = phase === PAUSED && mouse ? words : ''
+  // A phone shows its buttons, and a keyboard does not say what it does. What gives more points is for both.
+  keys.textContent = phase === PAUSED ? words.split('\n').filter(line => mouse || line.startsWith('More points')).join('\n') : ''
   // The names come for the buttons that show, in their order.
   if (phase === PLAYS) { const names = words.split('\n'); for (const pad of pads) if (!pad.hidden) pad.textContent = names.shift() }
   document.body.className = (mouse ? 'mouse' : left ? 'left' : '') + (phase === PLAYS ? ' plays' : '')
@@ -373,7 +373,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: 'a8b7d37b1b', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: '9bbb91a39a', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
