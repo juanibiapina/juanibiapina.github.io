@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=0c15ef8ba1'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=87b18a0970'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -230,12 +230,28 @@ function frame() {
 let finger = null
 let from = [0, 0]
 const steer = el('steer')
+// A thumb that lands just beside a button means that button. Otherwise it would steer, and the other thumb could not.
+const BESIDE = 34
+const missed = new Map()
+function pad_near(x, y) {
+  let [best, least] = [-1, BESIDE]
+  pads.forEach((pad, i) => {
+    if (pad.hidden) return
+    const box = pad.getBoundingClientRect()
+    const away = Math.hypot(Math.max(box.left - x, x - box.right, 0), Math.max(box.top - y, y - box.bottom, 0))
+    if (away < least) [best, least] = [i, away]
+  })
+  return best
+}
 steer.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') { if (e.button === 0) { wasm.phone_point(phone, e.clientX, e.clientY); wasm.phone_press(phone, 0, 1) } return }
-  if (finger !== null) return
+  steer.setPointerCapture(e.pointerId)
+  const pad = pad_near(e.clientX, e.clientY)
+  if (pad >= 0) { missed.set(e.pointerId, pad); push_pad(pads[pad], pad); return }
+  // The last finger steers, also while one before it still lies there.
   finger = e.pointerId
-  steer.setPointerCapture(finger)
   from = [e.clientX, e.clientY]
+  if (shown & WALKS) wasm.phone_stick(phone, 0, 0)
 })
 steer.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { wasm.phone_point(phone, e.clientX, e.clientY); return }
@@ -252,6 +268,7 @@ steer.addEventListener('pointermove', e => {
   from = [e.clientX, e.clientY]
 })
 for (const end of ['pointerup', 'pointercancel']) steer.addEventListener(end, e => {
+  if (missed.has(e.pointerId)) { const pad = missed.get(e.pointerId); missed.delete(e.pointerId); let_go(pads[pad], pad); return }
   if (e.pointerId !== finger) return
   finger = null
   if (shown & WALKS) wasm.phone_stick(phone, 0, 0)
@@ -297,13 +314,13 @@ function let_go(pad, i) {
   pad.classList.remove('down')
   wasm.phone_press(phone, i, 0)
 }
+function push_pad(pad, i) {
+  if (pad.classList.contains('down')) return
+  pad.classList.add('down')
+  wasm.phone_press(phone, i, 1)
+}
 pads.forEach((pad, i) => {
-  const push = () => {
-    if (pad.classList.contains('down')) return
-    pad.classList.add('down')
-    wasm.phone_press(phone, i, 1)
-  }
-  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); push() })
+  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); push_pad(pad, i) })
   // A thumb that holds one button and rolls onto another presses that too, as on a gamepad.
   pad.addEventListener('pointermove', e => {
     if (!pad.hasPointerCapture(e.pointerId)) return
@@ -376,7 +393,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: '0c15ef8ba1', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: '87b18a0970', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break

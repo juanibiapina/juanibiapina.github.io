@@ -29,6 +29,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix steering that stopped when a thumb landed just beside a button
 - Fix invisible walls in the western, the robot part and the shooter. What stops you can be seen now
 
 ## 2026-12-31
