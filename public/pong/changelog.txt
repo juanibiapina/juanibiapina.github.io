@@ -17,6 +17,8 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
+- Make the giant in the flight harder, with a burning second half
 - Rank the leaderboard by points
 
 ### Removed
