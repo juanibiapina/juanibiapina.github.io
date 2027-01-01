@@ -88,6 +88,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Make the robot's sword hit everything that it is seen to go through, such as bats overhead
 - Fix the bosses of Breakout and Invaders, which could fall to a single touch of the ball when it met their side
 - Fix the boss of the race, which could get stuck right in front of you, where nothing hurt it until its next opening
 - Fix the boss of the robot part, which could rush at you through the air while the warning was on the ground
