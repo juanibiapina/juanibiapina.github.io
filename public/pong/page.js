@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=90f8937ada'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=aa817e7a0d'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -182,6 +182,7 @@ function show(state) {
   tell.hidden = phase !== ENDED
   best.hidden = true
   if (phase !== ENDED) el('parts').replaceChildren()
+  if (phase === TITLE && document.fullscreenElement) document.exitFullscreen().catch(() => {})
   if (phase === TITLE && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
@@ -338,7 +339,11 @@ pads.forEach((pad, i) => {
 
 pause.addEventListener('click', () => ask(PAUSE))
 menu.addEventListener('click', e => { e.stopPropagation(); ask(MENU) })
+// A tap next to a field closes the keyboard. It must not also go on with the run.
+let wrote = false
+over.addEventListener('pointerdown', () => { wrote = document.activeElement?.matches('input') }, true)
 over.addEventListener('click', e => {
+  if (wrote && !e.target.closest('button, input')) { document.activeElement?.blur(); return }
   if ((shown & 255) === ENDED && (tell.contains(e.target) || best.contains(e.target))) return
   if ((shown & 255) === TITLE && wasm.phone_touch(phone, e.clientX, e.clientY, performance.now())) { audio.resume(); return }
   go_on()
@@ -361,13 +366,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { ask(PAUSE); audio.suspend(); send() } else audio.resume()
 })
 
-/** The whole screen, held sideways, where the browser lets a page do that. */
+/** The whole screen, where the browser lets a page do that. It turns with the phone. */
 async function fill() {
   if (document.fullscreenElement || !document.documentElement.requestFullscreen || !matchMedia('(pointer: coarse)').matches) return
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-    await screen.orientation.lock('landscape')
-  } catch {}
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }) } catch {}
 }
 let awake = null
 async function stay_awake() {
@@ -393,7 +395,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '90f8937ada', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'aa817e7a0d', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -405,24 +407,38 @@ async function send_pieces() {
 const tell = el('tell')
 const words = el('words')
 const feels = [...el('feels').children]
-function ask_how() {
-  words.value = ''
-  feels.forEach(f => f.setAttribute('aria-pressed', false))
-  tell.classList.remove('sent')
-  el('fine').textContent = 'Runs are recorded, to make the game better.'
+// What the player wrote and did not send yet, with the moment that it is about. It stays until it is sent.
+let draft = null
+try { draft = JSON.parse(localStorage.draft ?? 'null') } catch {}
+function keep_draft(next) {
+  draft = next
+  try { if (draft) localStorage.draft = JSON.stringify(draft); else localStorage.removeItem('draft') } catch {}
 }
-feels.forEach(f => f.addEventListener('click', () => f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true')))
+function write_draft() {
+  const felt = feels.filter(f => f.getAttribute('aria-pressed') === 'true').map(f => f.textContent).join(', ')
+  if (!felt && !words.value.trim()) return keep_draft(null)
+  const about = draft ?? { run, n: piece, note: new TextDecoder().decode(said.view(wasm.phone_note(phone, said.at, said.count)).slice()) }
+  keep_draft({ ...about, feels: felt, words: words.value })
+}
+function ask_how() {
+  words.value = draft?.words ?? ''
+  const felt = draft?.feels.split(', ') ?? []
+  feels.forEach(f => f.setAttribute('aria-pressed', felt.includes(f.textContent)))
+  tell.classList.remove('sent')
+  el('fine').textContent = draft ? 'You did not send this yet.' : 'Runs are recorded, to make the game better.'
+}
+feels.forEach(f => f.addEventListener('click', () => { f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true'); write_draft() }))
+words.addEventListener('input', write_draft)
 tell.addEventListener('submit', async e => {
   e.preventDefault()
-  const felt = feels.filter(f => f.getAttribute('aria-pressed') === 'true').map(f => f.textContent).join(', ')
-  if (!felt && !words.value.trim()) return
-  const at = wasm.phone_note(phone, said.at, said.count)
-  const note = new TextDecoder().decode(said.view(at).slice())
+  if (!draft) return
+  const { run: about, n, ...sends } = draft
   words.blur()
   try {
     await send()
-    const answer = await fetch(`${RUNS}${run}/said?n=${piece}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note, feels: felt, words: words.value.trim() }) })
+    const answer = await fetch(`${RUNS}${about}/said?n=${n}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...sends, words: sends.words.trim() }) })
     if (!answer.ok) throw Error()
+    keep_draft(null)
     ask_how()
     el('fine').textContent = 'Thank you!'
   } catch { el('fine').textContent = 'That did not get through. Try once more?' }

@@ -18,6 +18,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Let the screen turn with your phone, and leave the full screen in the menu
 - Let you walk back in the western and the robot part
 - Make the paddles in the flight play real rallies, and let only a lost rally or their own big attacks leave them open to shots
 - Make the giant in the flight harder, with a burning second half
@@ -32,6 +33,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix words about the game that were lost when you tapped beside the field before you sent them
 - Fix steering that stopped when a thumb landed just beside a button
 - Fix invisible walls in the western, the robot part and the shooter. What stops you can be seen now
 
