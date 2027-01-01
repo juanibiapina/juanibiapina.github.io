@@ -5,7 +5,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=b323e55b5d'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch(name + '.wasm?v=a8b7d37b1b'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -181,6 +181,7 @@ function show(state) {
   menu.hidden = phase === TITLE
   tell.hidden = phase !== ENDED
   best.hidden = true
+  if (phase !== ENDED) el('parts').replaceChildren()
   if (phase === TITLE && name === 'pongout' && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
@@ -372,7 +373,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: name, version: 'b323e55b5d', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: name, version: 'a8b7d37b1b', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${run}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -407,51 +408,74 @@ tell.addEventListener('submit', async e => {
   } catch { el('fine').textContent = 'That did not get through. Try once more?' }
 })
 
-// The best, each with a name: how many parts, how long, and how many losses.
+// The best, each with a name: how many points, and how far that got.
 
 const best = el('best')
 const sign = el('sign')
 const who = el('name')
 const COLORS = ['#ff4d5e', '#ff8a3d', '#ffd23f', '#4fd675', '#3fa7ff', '#a46bff', '#ff2e88', '#23e7ff', '#f2f2f2']
-const tally = room(Uint32Array, 3)
+const PARTS = ['Pong', 'Breakout', 'Invaders', 'Shooter', 'Flight', 'Race', 'Western', 'Robot']
+const tally = room(Uint32Array, 16)
+const number = n => n.toLocaleString('en')
 let mine_now = null
+const cell = (tr, text) => { const td = tr.insertCell(); td.textContent = text; return td }
 function list_best({ top, mine }) {
   const row = (place, s) => {
     const tr = document.createElement('tr')
     if (s.mine) tr.className = 'mine'
-    const seconds = Math.floor(s.tenths / 10)
-    for (const text of [place, s.name, null, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, `×${s.losses}`]) {
-      const td = tr.insertCell()
-      if (text !== null) td.textContent = text
-      else for (let i = 0; i <= s.parts; i++) td.append(Object.assign(document.createElement('i'), { style: 'background:' + COLORS[i] }))
-    }
+    cell(tr, place)
+    cell(tr, s.name)
+    // Who was there before there were points has none.
+    cell(tr, s.points ? number(s.points) : '–')
+    const way = cell(tr, '')
+    for (let i = 0; i <= s.parts; i++) way.append(Object.assign(document.createElement('i'), { style: 'background:' + COLORS[i] }))
     return tr
   }
   // The title, and a phone held sideways, have room for five.
   const seen = top.slice(0, (shown & 255) === TITLE || innerHeight < 460 ? 5 : 10)
   const rows = seen.map((s, i) => row(i + 1, s))
   if (mine && !seen.some(s => s.mine)) rows.push(row(mine.place, { ...mine, mine: true }))
-  best.querySelector('table').replaceChildren(...rows)
+  el('list').replaceChildren(...rows)
   if (!rows.length && !rank.textContent) rank.textContent = 'Nobody is on the list yet. Be the first!'
   best.hidden = (shown & 255) === PLAYS || (shown & 255) === PAUSED
 }
+/** The points of each part of this game, next to the most that there ever were on this device. */
+function list_parts(points) {
+  let most = []
+  try { most = JSON.parse(localStorage.most ?? '[]') } catch {}
+  const rows = []
+  points.forEach((p, i) => {
+    if (!p) return
+    const tr = document.createElement('tr')
+    cell(tr, PARTS[i]).style.color = COLORS[i]
+    cell(tr, number(p))
+    const record = p > (most[i] ?? 0)
+    cell(tr, record ? (most[i] ? 'new best' : '') : 'best ' + number(most[i])).className = record ? 'new' : 'old'
+    if (record) most[i] = p
+    rows.push(tr)
+  })
+  el('parts').replaceChildren(...rows)
+  try { localStorage.most = JSON.stringify(Array.from({ length: PARTS.length }, (_, i) => most[i] ?? 0)) } catch {}
+}
 const rank = el('rank')
 async function get_best(result) {
-  const more = result ? `&parts=${result[0]}&tenths=${result[1]}` : ''
   try {
-    const answer = await fetch(`${RUNS}best?player=${player}${more}`)
+    const answer = await fetch(`${RUNS}best?player=${player}${result ? '&points=' + result.points : ''}`)
     if (!answer.ok) return
     const list = await answer.json()
-    if (result) rank.textContent = `You are number ${list.would}!`
+    if (result) rank.textContent = `${number(result.points)} points. You are number ${list.would}!`
     list_best(list)
   } catch {}
 }
 async function enter_best() {
-  const counts = wasm.phone_score(phone, tally.at, 3)
-  mine_now = counts ? [...tally.view(3)] : null
+  const n = wasm.phone_score(phone, tally.at, 16)
+  const [parts, tenths, losses, counts, ...acts] = tally.view(n)
+  const points = acts.reduce((a, b) => a + b, 0)
+  mine_now = n && counts ? { parts, tenths, losses, points } : null
   sign.hidden = !mine_now
-  rank.textContent = mine_now || name !== 'pongout' ? '' : 'Only games from the very start get on the list.'
+  rank.textContent = mine_now || name !== 'pongout' ? '' : `${number(points)} points. Only games from the very start get on the list.`
   if (name !== 'pongout') return
+  list_parts(acts)
   if (!mine_now) return get_best()
   try { who.value = localStorage.who ?? '' } catch {}
   best.hidden = false
@@ -460,16 +484,15 @@ async function enter_best() {
   else await get_best(mine_now)
 }
 async function put_best() {
-  const [parts, tenths, losses] = mine_now
   try {
     // The run has to be there before its result.
     await send()
-    const answer = await fetch(`${RUNS}${run}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), parts, tenths, losses }) })
+    const answer = await fetch(`${RUNS}${run}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), ...mine_now }) })
     if (!answer.ok) throw Error()
     try { localStorage.who = who.value.trim() } catch {}
     sign.hidden = true
     const list = await answer.json()
-    rank.textContent = list.mine ? `You are number ${list.mine.place}` : ''
+    rank.textContent = `${number(mine_now.points)} points.` + (list.mine ? ` You are number ${list.mine.place}` : '')
     list_best(list)
   } catch { sign.hidden = false; best.hidden = false; await get_best(mine_now) }
 }

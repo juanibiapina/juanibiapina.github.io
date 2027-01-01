@@ -41,7 +41,12 @@
   #ends { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: flex-start; justify-content: center; }
   #best { display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 14px; }
   #best table { border-spacing: 12px 3px; text-align: left; }
-  #best td:nth-child(1), #best td:nth-child(4), #best td:nth-child(5) { text-align: right; }
+  #best td:nth-child(1), #best td:nth-child(3), #parts td:nth-child(2) { text-align: right; }
+  #tables { display: flex; flex-wrap: wrap; gap: 4px 34px; justify-content: center; align-items: flex-start; }
+  #best #parts td:nth-child(1) { text-align: left; }
+  #best #parts td:nth-child(3) { text-align: left; }
+  #parts .old { color: #8c8c8c; }
+  #parts .new { color: #ffd23f; }
   #best td { white-space: nowrap; }
   #best tr.mine { color: #ffd23f; }
   #best i { display: inline-block; width: 11px; height: 7px; margin-right: 2px; }
@@ -74,10 +79,10 @@
   <button id="heal" hidden>Heal</button>
 </div>
 <button id="pause" aria-label="Pause" hidden></button>
-<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="ends"><div id="best" hidden><p id="rank"></p><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Put me on the list</button></form><table></table></div><form id="tell" hidden>
+<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="ends"><div id="best" hidden><p id="rank"></p><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Put me on the list</button></form><div id="tables"><table id="parts"></table><table id="list"></table></div></div><form id="tell" hidden>
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">What you play is recorded, to make the game better.</small>
 </form></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
-<script type="module" src="page.js?v=b323e55b5d"></script>
+<script type="module" src="page.js?v=a8b7d37b1b"></script>
 </html>
