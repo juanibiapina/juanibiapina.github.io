@@ -27,6 +27,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Keep your hearts as they are when you come to a new place, instead of filling them up
 - Show a healing around your ship while it goes on, when it is done and when something breaks it off, and say when you have no spark for it or nothing to heal
 - Make the serves of the two paddles easier to read: a paddle winds up first, and the ball burns when it comes, shows its way, and turns green once you have shot it back
 - Fill your hearts up again at each new place, and bring back the hearts that lie around, the green strips in the race, and the Burst and Heal buttons of the flights
@@ -88,6 +89,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Fixed
 
+- Fix a crash in Invaders when a bomb took your last heart just as the last ball fell
 - Make the robot's sword hit everything that it is seen to go through, such as bats overhead
 - Fix the bosses of Breakout and Invaders, which could fall to a single touch of the ball when it met their side
 - Fix the boss of the race, which could get stuck right in front of you, where nothing hurt it until its next opening
