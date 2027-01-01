@@ -27,6 +27,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Let bricks blow up too for who has Powder Keg
 - Show your hearts, points, power and the boss's strength in the same places in every game, and draw hearts as hearts
 - Start every run with three hearts, and make healing a matter of cards. Without one nothing gives hearts back, and there are none to find
 - Take one heart from who plays with Vampire, not two
