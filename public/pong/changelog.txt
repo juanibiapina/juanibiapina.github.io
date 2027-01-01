@@ -36,6 +36,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Remove the separate Pong, Breakout and Invaders games
 - Remove the instructions from the race and the title screen
 - Remove the falling rocks from the western, which looked like shots
+- Remove the big arrows above enemies in the flight and the race
 
 ### Fixed
 
