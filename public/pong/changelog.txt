@@ -64,6 +64,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Removed
 
+- Remove Scavenger and Medkit for now. If you had one, you get another card for it
 - Remove the Heal and Burst buttons of the flights, and the sparks that they took
 - Remove the separate Pong, Breakout and Invaders games
 - Remove the instructions from the race and the title screen
