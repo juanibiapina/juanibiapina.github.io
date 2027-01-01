@@ -21,6 +21,8 @@
   #burst { right: 106px; bottom: 106px; width: 70px; height: 70px; color: #3fa7ff; font-size: 11.5px !important; }
   #pause { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 52px; height: 52px; opacity: .5; }
   #pause::before { content: ""; display: block; width: 14px; height: 18px; margin: auto; border: solid #f2f2f2; border-width: 0 5px; }
+  /* Where the game fills the screen, as on a tablet, the corners have the hearts and the points. */
+  @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) { #pause { top: 24vh; } }
   /* For the left hand everything is on the other side. */
   body.left #pads { right: auto; left: calc(env(safe-area-inset-left) + 14px); transform: scaleX(-1); }
   body.left #pads button { transform: scaleX(-1); }
@@ -175,5 +177,5 @@
 </main></div>
 <div id="changes" class="sheet" hidden><header><button>Back</button><h1>What's new</h1></header><main></main></div>
 <div id="yours" class="sheet" hidden><header><button>Back</button><h1>Your runs</h1></header><main><p></p><table></table></main></div>
-<script type="module" src="page.js?v=4e3c93dc06"></script>
+<script type="module" src="page.js?v=7ce820a8fe"></script>
 </html>
