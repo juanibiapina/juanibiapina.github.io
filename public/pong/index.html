@@ -46,6 +46,36 @@
   #yours td:nth-child(1), #yours td:nth-child(4) { color: #8c8c8c; }
   #yours td:nth-child(2) { text-align: right; }
   #yours tr.top td:nth-child(2) { color: #ffd23f; }
+  /* Cards: to choose from, in the collection, and as small ones next to a run. */
+  .card { --ink: #f2f2f2; position: relative; display: flex; flex-direction: column; gap: 8px; text-align: left; width: 214px; min-height: 178px; padding: 14px 14px 12px; border: 3px solid var(--ink); background: color-mix(in srgb, var(--ink) 13%, #08080c); }
+  .card.two { border-image: linear-gradient(135deg, var(--ink) 45%, var(--other) 55%) 1; }
+  .card b { font-size: 17px; line-height: 1.15; color: var(--ink); }
+  .card span { font-size: 13px; line-height: 1.4; }
+  .card em { font-style: normal; font-size: 13px; line-height: 1.35; color: #ff8a8a; }
+  .card small { margin-top: auto; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #a8a8b4; }
+  .card i { font-style: normal; letter-spacing: 2px; color: var(--ink); }
+  .card.in { background: color-mix(in srgb, var(--ink) 34%, #08080c); box-shadow: 0 0 0 2px #f2f2f2; }
+  .card.no { opacity: .38; }
+  #choose { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px; background: rgb(0 0 0 / .5); touch-action: auto; }
+  #choose h1 { margin: 0; font-size: 20px; font-weight: normal; }
+  #choose > div { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  #choose .card { animation: deal .28s backwards; }
+  @keyframes deal { from { transform: translateY(26px); opacity: 0; } }
+  #grows p { margin: 0; font-size: 12px; line-height: 1.5; text-align: center; opacity: .85; }
+  #none { padding: 12px 22px; color: #b8b8b8; border: 2px solid #4a4a4a; }
+  .mini { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 720px; }
+  .mini span { font-size: 12px; padding: 3px 7px; border: 1px solid var(--ink); color: var(--ink); }
+  #deck .all { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 14px; }
+  #deck .all .card { display: flex; width: 200px; min-height: 160px; position: relative; padding: 12px; color: #f2f2f2; background: color-mix(in srgb, var(--ink) 13%, #08080c); }
+  #deck .all .card.in { background: color-mix(in srgb, var(--ink) 34%, #08080c); }
+  #deck .all .card * { touch-action: pan-y; }
+  #deck .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin: 4px 14px 16px; }
+  #deck .bar button { display: inline-block; position: static; width: auto; padding: 8px 14px; border: 2px solid #4a4a4a; color: #f2f2f2; background: none; }
+  #deck .bar button:disabled { color: #4a4a4a; }
+  #deck h2 { margin: 22px 14px 10px; font-size: 16px; }
+  #room { color: #ffd23f; }
+  @media (max-height: 460px) { #choose { gap: 7px; } #grows p { font-size: 10.5px; line-height: 1.35; } .card { width: 186px; min-height: 140px; padding: 10px; gap: 6px; } .card b { font-size: 15px; } .card span, .card em { font-size: 12px; line-height: 1.3; } #choose h1 { font-size: 16px; } #none { padding: 8px 18px; font-size: 13px; } #held { max-height: 44px; overflow: hidden; } }
+  @media (max-width: 460px) { #choose .card { width: 88vw; min-height: 0; } }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
   #over.title { justify-content: flex-end; padding-bottom: 9vh; }
   #what { font-size: 28px; }
@@ -96,12 +126,14 @@
   <button id="heal" hidden>Heal</button>
 </div>
 <button id="pause" aria-label="Pause" hidden></button>
-<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="ends"><div id="best" hidden><p id="rank"></p><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Put it on the list</button></form><div id="tables"><table id="parts"></table><table id="list"></table></div></div><form id="tell" hidden>
+<div id="over" class="title"><div id="what"></div><div id="go"></div><div id="keys"></div><div id="held" class="mini" hidden></div><div id="ends"><div id="best" hidden><p id="rank"></p><form id="sign" hidden><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false" aria-label="Your name" placeholder="Your name"><button>Put it on the list</button></form><div id="tables"><table id="parts"></table><table id="list"></table></div></div><form id="tell" hidden>
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">Runs are recorded, to make the game better.</small>
-</form></div><div id="links"><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
+</form></div><div id="links"><button id="list_deck">Your deck</button><button id="news">What's new</button><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
+<div id="choose" hidden><h1></h1><div></div><section id="grows"></section><button id="none"></button></div>
+<div id="deck" class="sheet" hidden><button>Back</button><h1>Your deck</h1><p id="about_deck"></p><div class="bar"><span id="room"></span><span>Level <b id="level"></b></span><span><button id="easier" aria-label="Level down">−</button> <button id="harder" aria-label="Level up">+</button></span></div><div id="found"></div></div>
 <div id="changes" class="sheet" hidden><div><button>Back</button><h1>What's new</h1><p>Careful: this gives away what comes later in the game.</p><main></main></div></div>
 <div id="yours" class="sheet" hidden><button>Back</button><h1>Your runs</h1><p></p><table></table></div>
-<script type="module" src="page.js?v=855a28ed9c"></script>
+<script type="module" src="page.js?v=0de3a21d72"></script>
 </html>

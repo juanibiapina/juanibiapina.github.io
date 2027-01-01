@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=855a28ed9c'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=0de3a21d72'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -157,7 +157,7 @@ function play(id, gain, pitch, pan, stops) {
 // The game.
 
 const [START, RESUME, PAUSE, MENU] = [0, 1, 2, 3]
-const [TITLE, PLAYS, PAUSED, ENDED] = [0, 1, 2, 3]
+const [TITLE, PLAYS, PAUSED, ENDED, CHOOSES] = [0, 1, 2, 3, 4]
 const WALKS = 65536
 const LISTS = 131072
 const GOES_ON = 262144
@@ -176,7 +176,9 @@ function show(state) {
     if (pad.hidden) let_go(pad, i)
   })
   pause.hidden = phase !== PLAYS
-  over.hidden = phase === PLAYS
+  over.hidden = phase === PLAYS || phase === CHOOSES
+  choose.hidden = phase !== CHOOSES
+  if (phase === CHOOSES) deal()
   over.className = state & LISTS ? 'lists' : phase === TITLE ? 'title' : ''
   menu.hidden = phase === TITLE
   tell.hidden = phase !== ENDED
@@ -184,7 +186,8 @@ function show(state) {
   if (phase !== ENDED) el('parts').replaceChildren()
   if (phase === TITLE) leave()
   if (phase === TITLE && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
-  if (phase !== TITLE && phase !== PLAYS) keep_run()
+  if (phase !== TITLE && phase !== PLAYS) { keep_run(); keep_found() }
+  show_held(phase)
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
   if (phase !== PLAYS) send()
@@ -202,8 +205,10 @@ hand.addEventListener('click', e => {
   say(shown & 255)
 })
 const news = el('news')
+const list_deck = el('list_deck')
 function say(phase) {
   news.hidden = phase !== TITLE
+  list_deck.hidden = phase !== TITLE || !!(shown & GOES_ON)
   list_yours.hidden = phase !== TITLE && phase !== ENDED
   hand.hidden = phase !== TITLE && phase !== PAUSED
   hand.textContent = left ? 'Buttons: left' : 'Buttons: right'
@@ -263,6 +268,128 @@ document.addEventListener('pointerlockchange', () => {
   if (!holds() && plays) ask(PAUSE)
   else if (holds() && !plays) document.exitPointerLock()
 })
+
+// Cards. The game knows what they do. The page keeps which ones the player has found, what deck they start with and how
+// far they have come, on this device.
+
+const choose = el('choose')
+const list = room(Uint8Array, 40000)
+const read = n => new TextDecoder().decode(list.view(n).slice()).split('\n').filter(Boolean).map(line => line.split('\t'))
+const KINDS = read(wasm.phone_kinds(list.at, list.count)).map(([name, color, says, works]) => ({ name, says, works, color: '#' + Number(color).toString(16).padStart(6, '0') }))
+const cards_of = n => read(n).map(([name, text, price, kind, also, rank]) => ({ name, text, price, kind: +kind, also: +also, rank: +rank }))
+const CARDS = cards_of(wasm.phone_all(list.at, list.count))
+const cards_now = held => cards_of(wasm.phone_cards(phone, held ? 1 : 0, list.at, list.count))
+let mine = { found: [], deck: [], level: 1, far: 0, won: 0, top: 1 }
+try { mine = { ...mine, ...JSON.parse(localStorage.cards ?? '{}') } } catch {}
+const keep_mine = () => { try { localStorage.cards = JSON.stringify(mine) } catch {} }
+// What the run that is played now began with.
+let brought = { level: 1 }
+const colors_of = c => c.also === c.kind ? [c.kind] : [c.kind, c.also]
+function card(c, label = colors_of(c).map(k => KINDS[k].name).join(' and ')) {
+  const b = document.createElement('button')
+  b.className = 'card'
+  b.style.setProperty('--ink', KINDS[c.kind].color)
+  if (c.also !== c.kind) { b.classList.add('two'); b.style.setProperty('--other', KINDS[c.also].color) }
+  const put = (tag, text) => { if (text) b.append(Object.assign(document.createElement(tag), { textContent: text })) }
+  put('b', c.name)
+  put('span', c.text)
+  put('em', c.price)
+  const foot = document.createElement('small')
+  foot.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('i'), { textContent: '◆'.repeat(c.rank), ariaLabel: `strength ${c.rank}` }))
+  b.append(foot)
+  return b
+}
+function deal() {
+  const held = cards_now(true)
+  choose.querySelector('h1').textContent = 'Choose a card'
+  choose.querySelector('div').replaceChildren(...cards_now(false).map((c, i) => {
+    const same = k => held.filter(h => colors_of(h).includes(k)).length
+    const b = card(c, colors_of(c).map(k => KINDS[k].name + (same(k) ? ` ${same(k)}` : '')).join(', '))
+    b.style.animationDelay = i * 70 + 'ms'
+    b.addEventListener('click', () => take(i))
+    return b
+  }))
+  const there = [...new Set(cards_now(false).flatMap(colors_of))].sort()
+  // White has no focus to explain.
+  el('grows').replaceChildren(...there.filter(k => k < 5).map(k => {
+    const line = Object.assign(document.createElement('p'), { textContent: `${KINDS[k].name}: ${KINDS[k].says}. ${KINDS[k].works}` })
+    line.style.color = KINDS[k].color
+    return line
+  }))
+  el('none').textContent = 'No card, 2 hearts'
+}
+el('none').addEventListener('click', () => take(9))
+function take(n) {
+  // Who still taps to fire has not chosen yet.
+  if (performance.now() - since < 450 || (shown & 255) !== CHOOSES) return
+  hold()
+  ask(10 + n)
+  keep_found()
+}
+/** What was chosen in any run can be in the deck of the next one. */
+function keep_found() {
+  const held = cards_now(true)
+  if (!held.length && !wasm.phone_score(phone, tally.at, 16)) return
+  const n = wasm.phone_score(phone, tally.at, 16)
+  const [parts, , counts] = tally.view(n)
+  mine.found = [...new Set([...mine.found, ...held.map(c => c.name)])]
+  if (counts) {
+    mine.far = Math.max(mine.far, parts)
+    if (parts === PARTS.length && mine.last !== run) { mine.last = run; mine.won++; mine.top = Math.max(mine.top, Math.min(brought.level + 1, 10)) }
+  }
+  keep_mine()
+}
+const space = () => wasm.phone_space(mine.far, mine.won)
+const weighs = names => names.reduce((a, name) => a + (CARDS.find(c => c.name === name)?.rank ?? 0), 0)
+/** Puts the deck and the level into the next run. */
+function bring() {
+  const names = mine.deck.filter(name => mine.found.includes(name))
+  brought = { level: Math.min(mine.level, mine.top) }
+  const bytes = [brought.level, ...names.map(name => CARDS.findIndex(c => c.name === name)).filter(i => i >= 0)]
+  list.view(bytes.length).set(bytes)
+  wasm.phone_brings(phone, list.at, bytes.length)
+}
+function show_deck() {
+  const used = weighs(mine.deck)
+  el('about_deck').textContent = mine.found.length ? 'Cards that you choose in a run stay yours. Tap some to start the next run with them.' : 'Every card that you choose in a run stays yours, and can be in the deck that you start with. Play a run to find some.'
+  el('room').textContent = `${used} of ${space()} ◆ in use`
+  el('level').textContent = mine.level
+  el('easier').disabled = mine.level <= 1
+  el('harder').disabled = mine.level >= mine.top
+  el('harder').title = mine.level >= mine.top ? 'Win on this level to get to the next one' : ''
+  el('found').replaceChildren(...KINDS.flatMap((k, kind) => {
+    const all = CARDS.filter(c => colors_of(c).includes(kind))
+    const have = all.filter(c => mine.found.includes(c.name))
+    if (!have.length) return []
+    const title = Object.assign(document.createElement('h2'), { textContent: `${k.name}: ${k.says}` })
+    title.style.color = k.color
+    const works = Object.assign(document.createElement('p'), { textContent: k.works })
+    const box = Object.assign(document.createElement('div'), { className: 'all' })
+    box.append(...have.map(c => {
+      const b = card(c)
+      const inside = mine.deck.includes(c.name)
+      b.classList.toggle('in', inside)
+      b.classList.toggle('no', !inside && used + c.rank > space())
+      b.addEventListener('click', () => {
+        if (inside) mine.deck = mine.deck.filter(n => n !== c.name)
+        else if (used + c.rank <= space()) mine.deck.push(c.name)
+        else return
+        keep_mine()
+        show_deck()
+      })
+      return b
+    }))
+    return [title, works, box]
+  }))
+}
+list_deck.addEventListener('click', e => { e.stopPropagation(); show_deck(); open_sheet(deck) })
+for (const [id, by] of [['easier', -1], ['harder', 1]]) el(id).addEventListener('click', () => { mine.level = Math.min(Math.max(mine.level + by, 1), mine.top); keep_mine(); show_deck() })
+/** The cards of the run, next to the pause and the end. */
+function show_held(phase) {
+  const held = phase === PAUSED || phase === ENDED ? cards_now(true) : []
+  el('held').hidden = !held.length
+  el('held').replaceChildren(...held.map(c => { const s = Object.assign(document.createElement('span'), { textContent: c.name, title: c.text + ' ' + c.price }); s.style.setProperty('--ink', KINDS[c.kind].color); return s }))
+}
 
 // Fingers.
 
@@ -335,6 +462,7 @@ addEventListener('keydown', e => {
   // Some browsers also pass on the Escape that let go of the mouse, which has paused the game already.
   else if (e.code === 'Escape' && phase === PAUSED && performance.now() - since < 300) return
   else if (e.code === 'Escape' && phase !== TITLE) ask(phase === PLAYS ? PAUSE : MENU)
+  else if (phase === CHOOSES) { if (/^Digit\d$/.test(e.code)) take(e.code === 'Digit0' ? 9 : Number(e.code.slice(5)) - 1) }
   else if (e.code === 'Space' && phase !== PLAYS) go_on()
   else if (key > 0) { held.add(key); wasm.phone_press(phone, key, 1) }
 })
@@ -402,7 +530,7 @@ function go_on() {
   const part = linked
   linked = null
   const phase = shown & 255
-  if (phase !== PAUSED && !(shown & GOES_ON)) next_tape()
+  if (phase !== PAUSED && !(shown & GOES_ON)) { next_tape(); bring() }
   ask(phase === PAUSED ? RESUME : phase === TITLE && part ? 100 + Number(part) : START)
 }
 addEventListener('contextmenu', e => e.preventDefault())
@@ -454,7 +582,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '855a28ed9c', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '0de3a21d72', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -508,10 +636,13 @@ tell.addEventListener('submit', async e => {
 const best = el('best')
 const sign = el('sign')
 const who = el('name')
-const COLORS = ['#ff4d5e', '#ff8a3d', '#ffd23f', '#4fd675', '#3fa7ff', '#a46bff', '#ff2e88', '#23e7ff', '#f2f2f2']
-const PARTS = ['Pong', 'Breakout', 'Invaders', 'Shooter', 'Flight', 'Race', 'Western', 'Robot']
+const COLORS = ['#ff4d5e', '#ff8a3d', '#ffd23f', '#4fd675', '#3fa7ff', '#a46bff', '#ff2e88', '#23e7ff', '#c8c8d0', '#f2f2f2']
+const PARTS = ['The Court', 'The Wall', 'The Hatchery', 'Open Sky', 'The Deep', 'Neon Road', 'Dust Town', 'The Night Works', 'The First Court']
 const tally = room(Uint32Array, 16)
-const how_far = parts => parts < PARTS.length ? `part ${parts + 1} of ${PARTS.length}` : 'finished'
+// Where a run ended. Nothing says how many places there are.
+const how_far = parts => PARTS[parts] ?? 'beat Gnop'
+// Runs from before there were cards had one place less.
+const how_far_then = k => how_far(k.cards ? k.parts : k.parts === 8 ? 9 : k.parts)
 const number = n => n.toLocaleString('en')
 let mine_now = null
 const cell = (tr, text) => { const td = tr.insertCell(); td.textContent = text; return td }
@@ -520,10 +651,9 @@ function list_best({ top, mine }) {
     const tr = document.createElement('tr')
     if (s.mine) tr.className = 'mine'
     cell(tr, place)
-    cell(tr, s.name)
+    cell(tr, s.name + (s.level > 1 ? ` · level ${s.level}` : ''))
     // Who was there before there were points has none.
     cell(tr, s.points ? number(s.points) : '–')
-    // By number, as the names would give away what comes later.
     cell(tr, how_far(s.parts)).style.color = COLORS[s.parts]
     return tr
   }
@@ -538,7 +668,7 @@ function list_best({ top, mine }) {
 /** The points of each part of this run, next to the most that there ever were on this device. */
 function list_parts(points) {
   let most = []
-  try { most = JSON.parse(localStorage.most ?? '[]') } catch {}
+  try { most = JSON.parse(localStorage.most_with_cards ?? '[]') } catch {}
   const rows = []
   points.forEach((p, i) => {
     if (!p) return
@@ -551,7 +681,7 @@ function list_parts(points) {
     rows.push(tr)
   })
   el('parts').replaceChildren(...rows)
-  try { localStorage.most = JSON.stringify(Array.from({ length: PARTS.length }, (_, i) => most[i] ?? 0)) } catch {}
+  try { localStorage.most_with_cards = JSON.stringify(Array.from({ length: PARTS.length }, (_, i) => most[i] ?? 0)) } catch {}
 }
 
 // The player's own runs. They are kept on this device, also those that were never brought to an end.
@@ -572,7 +702,7 @@ function keep_run() {
   if (!tenths) return
   const all = kept_runs()
   const was = all.find(k => k.run === run)
-  const now = { run, at: was?.at ?? Date.now(), points: acts.reduce((a, b) => a + b, 0), parts, tenths, counts: !!counts, ended: (wasm.phone_state(phone) & 255) === ENDED }
+  const now = { run, level: brought.level, cards: cards_now(true).map(c => c.name), at: was?.at ?? Date.now(), points: acts.reduce((a, b) => a + b, 0), parts, tenths, counts: !!counts, ended: (wasm.phone_state(phone) & 255) === ENDED }
   kept = [now, ...all.filter(k => k !== was)].slice(0, MOST_KEPT)
   try { localStorage.runs = JSON.stringify(kept) } catch {}
 }
@@ -586,8 +716,7 @@ function show_yours() {
     if (k.counts && k.points === top) tr.className = 'top'
     cell(tr, new Date(k.at).toLocaleString('en', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }))
     cell(tr, number(k.points))
-    // By name, as the player has seen these parts.
-    cell(tr, PARTS[k.parts] ?? 'Finished').style.color = COLORS[k.parts]
+    cell(tr, how_far_then(k)).style.color = COLORS[k.parts]
     const seconds = Math.floor(k.tenths / 10)
     cell(tr, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`)
     cell(tr, waits && k.run === run ? 'waiting' : !k.counts ? 'practice' : k.ended ? '' : 'left').style.color = '#8c8c8c'
@@ -599,7 +728,8 @@ list_yours.addEventListener('click', e => { e.stopPropagation(); show_yours() })
 
 // What lies over the title screen, so that a run that waits there is still there after it.
 const changes = el('changes')
-const sheets = [yours, changes]
+const deck = el('deck')
+const sheets = [yours, changes, deck]
 function open_sheet(sheet) { sheet.hidden = false; sheet.scrollTop = 0 }
 for (const sheet of sheets) sheet.querySelector('button').addEventListener('click', () => { sheet.hidden = true })
 /** Shows CHANGELOG.md, which ./phone.sh puts here as changelog.txt. */
@@ -622,7 +752,7 @@ async function show_changes() {
 news.addEventListener('click', e => { e.stopPropagation(); show_changes() })
 
 const rank = el('rank')
-const this_run = ({ points, parts }) => `This run: ${number(points)} points, ${how_far(parts)}.`
+const this_run = ({ points, parts }) => `${number(points)} points, ${PARTS[parts] ? 'as far as ' + PARTS[parts] : 'and Gnop is beaten'}.`
 async function get_best(result) {
   try {
     const answer = await fetch(`${RUNS}best?player=${player}${result ? '&points=' + result.points : ''}`)
@@ -636,7 +766,7 @@ async function enter_best() {
   const n = wasm.phone_score(phone, tally.at, 16)
   const [parts, tenths, counts, ...acts] = tally.view(n)
   const points = acts.reduce((a, b) => a + b, 0)
-  mine_now = n && counts ? { parts, tenths, points } : null
+  mine_now = n && counts ? { parts, tenths, points, level: brought.level, cards: cards_now(true).map(c => c.name).join(', ') } : null
   sign.hidden = !mine_now
   rank.textContent = mine_now ? '' : `${this_run({ points, parts })} Only runs from the very start get on the list.`
   list_parts(acts)
@@ -650,9 +780,9 @@ async function enter_best() {
 async function put_best() {
   const [of, result] = [run, mine_now]
   try {
-    // The run has to be there before its result. The list still counts losses, from when a run went on after one.
+    // The run has to be there before its result.
     await send()
-    const answer = await fetch(`${RUNS}${of}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), losses: 0, ...result }) })
+    const answer = await fetch(`${RUNS}${of}/best?n=0`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ player, name: who.value.trim(), ...result }) })
     if (!answer.ok) throw Error()
     try { localStorage.who = who.value.trim() } catch {}
     sign.hidden = true

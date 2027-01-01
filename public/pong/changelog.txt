@@ -6,6 +6,11 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Added
 
+- Add cards, more than a hundred in five colors and white. Choose one after every place and before every big fight. Each color is a way to play: red plans, green reacts, yellow gambles, blue controls and black dares
+- Add your collection: every card that you choose stays yours, and you start the next run with a deck of them that gets larger the better you do
+- Add harder levels, which open up when you win
+- Add a true last fight
+- Add names for the places and for who got you there
 - Add points, with a multiplier that each game raises in its own way
 - Add your points for each game to the end screen, next to your best so far
 - Add a choice between two powers at a time in Breakout, out of five
@@ -32,6 +37,10 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Keep the multiplier in Breakout when the ball comes back to your paddle. It cools slowly instead
 - Halve the multiplier when you drop a ball, also with others in play, and pay for spare balls at the end of Invaders
 - Rank the leaderboard by points
+- Keep your hearts from place to place, with a rest between
+- Let the opponent in the first game get to your corner shots while it is fresh, so that they tire it but do not win at once
+- Make the start of the game easier
+- Start a new leaderboard, as cards change what a run is worth
 - End the run when you lose. The next one starts from the beginning, and a run that you leave for the menu waits there as it was
 - Say on the pause screen that a blast breaks a boss's attack
 
