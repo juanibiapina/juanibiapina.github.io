@@ -15,6 +15,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Add a second form to the last boss
 - Add a visible change to the bosses of Invaders, the race and the western when they get harder
 - Add this list of changes
+- Add a picture to each prize in the flight into the depth, and show on the ship what you caught
 
 ### Changed
 
