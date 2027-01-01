@@ -12,6 +12,7 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 - Add bricks that blow up in Breakout
 - Add a way to wake the Breakout boss early, by hitting its egg with the ball
 - Add how far each run got to the leaderboard
+- Add a list of your own runs to the title and the end screen
 - Add a second form to the last boss
 - Add a visible change to the bosses of Invaders, the race and the western when they get harder
 - Add this list of changes

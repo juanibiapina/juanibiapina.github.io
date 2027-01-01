@@ -4,7 +4,7 @@ const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', '
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=839317da0b'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=9cf3ec302f'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -184,6 +184,7 @@ function show(state) {
   if (phase !== ENDED) el('parts').replaceChildren()
   if (phase === TITLE) leave()
   if (phase === TITLE && !(state & LISTS)) { sign.hidden = true; rank.textContent = ''; get_best() }
+  if (phase !== TITLE && phase !== PLAYS) keep_run()
   if (phase === ENDED) { ask_how(); enter_best() }
   // Now is a good time to send, as nothing moves.
   if (phase !== PLAYS) send()
@@ -204,6 +205,7 @@ const news = el('news')
 news.addEventListener('click', e => e.stopPropagation())
 function say(phase) {
   news.hidden = phase !== TITLE
+  list_yours.hidden = phase !== TITLE && phase !== ENDED
   hand.hidden = phase !== TITLE && phase !== PAUSED
   hand.textContent = left ? 'Buttons: left' : 'Buttons: right'
   const words = new TextDecoder().decode(said.view(wasm.phone_words(phone, said.at, said.count)).slice())
@@ -324,6 +326,7 @@ const key_of = e => KEYS.indexOf(OTHERS[e.code] ?? e.code)
 const held = new Set()
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return
+  if (!yours.hidden) { if (e.code === 'Escape') yours.hidden = true; return }
   const phase = shown & 255
   const key = key_of(e)
   if (key > 0) e.preventDefault()
@@ -404,7 +407,7 @@ function go_on() {
 }
 addEventListener('contextmenu', e => e.preventDefault())
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { ask(PAUSE); audio.suspend(); send() } else audio.resume()
+  if (document.hidden) { ask(PAUSE); keep_run(); audio.suspend(); send() } else audio.resume()
 })
 
 /** The whole screen, held sideways, where the browser lets a page do that. */
@@ -451,7 +454,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: '839317da0b', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '9cf3ec302f', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
@@ -550,6 +553,52 @@ function list_parts(points) {
   el('parts').replaceChildren(...rows)
   try { localStorage.most = JSON.stringify(Array.from({ length: PARTS.length }, (_, i) => most[i] ?? 0)) } catch {}
 }
+
+// The player's own runs. They are kept on this device, also those that were never brought to an end.
+
+const MOST_KEPT = 300
+const yours = el('yours')
+const list_yours = el('list_yours')
+let kept = []
+function kept_runs() {
+  try { kept = JSON.parse(localStorage.runs ?? '[]') } catch {}
+  return kept
+}
+/** Writes down how far this run is. It does so now and then, as a page can be closed at any moment. */
+function keep_run() {
+  const n = wasm.phone_score(phone, tally.at, 16)
+  if (!n) return
+  const [parts, tenths, counts, ...acts] = tally.view(n)
+  if (!tenths) return
+  const all = kept_runs()
+  const was = all.find(k => k.run === run)
+  const now = { run, at: was?.at ?? Date.now(), points: acts.reduce((a, b) => a + b, 0), parts, tenths, counts: !!counts, ended: (wasm.phone_state(phone) & 255) === ENDED }
+  kept = [now, ...all.filter(k => k !== was)].slice(0, MOST_KEPT)
+  try { localStorage.runs = JSON.stringify(kept) } catch {}
+}
+function show_yours() {
+  const all = kept_runs()
+  const top = Math.max(1, ...all.filter(k => k.counts).map(k => k.points))
+  const waits = (shown & 255) === TITLE && shown & GOES_ON
+  yours.querySelector('p').textContent = all.some(k => k.counts && k.points) ? 'Your best is yellow.' : all.length ? '' : 'You have no runs yet. They show up here once you play.'
+  yours.querySelector('table').replaceChildren(...all.map(k => {
+    const tr = document.createElement('tr')
+    if (k.counts && k.points === top) tr.className = 'top'
+    cell(tr, new Date(k.at).toLocaleString('en', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }))
+    cell(tr, number(k.points))
+    // By name, as the player has seen these parts.
+    cell(tr, PARTS[k.parts] ?? 'Finished').style.color = COLORS[k.parts]
+    const seconds = Math.floor(k.tenths / 10)
+    cell(tr, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`)
+    cell(tr, waits && k.run === run ? 'waiting' : !k.counts ? 'practice' : k.ended ? '' : 'left').style.color = '#8c8c8c'
+    return tr
+  }))
+  yours.hidden = false
+  yours.scrollTop = 0
+}
+list_yours.addEventListener('click', e => { e.stopPropagation(); show_yours() })
+yours.querySelector('button').addEventListener('click', () => { yours.hidden = true })
+
 const rank = el('rank')
 const this_run = ({ points, parts }) => `This run: ${number(points)} points, ${how_far(parts)}.`
 async function get_best(result) {
@@ -607,6 +656,6 @@ if (location.hash === '#replay') {
   }
 } else {
   navigator.serviceWorker?.register('offline.js').catch(() => {})
-  setInterval(send, 12000)
+  setInterval(() => { send(); keep_run() }, 12000)
   requestAnimationFrame(frame)
 }

@@ -28,7 +28,19 @@
   body.left #pause { left: auto; right: calc(env(safe-area-inset-right) + 8px); }
   #hand { position: fixed; right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 8px); padding: 14px; color: #8c8c8c; font-size: 13px; }
   body.mouse #hand { display: none; }
-  #news { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 8px); padding: 14px; color: #8c8c8c; font-size: 13px; text-decoration: none; }
+  #links { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 8px); display: flex; }
+  #links > * { padding: 14px; color: #8c8c8c; font-size: 13px; text-decoration: none; }
+  /* All else here ignores a finger that drags, but this list can be long. */
+  #yours { position: fixed; inset: 0; overflow-y: auto; background: #000; touch-action: pan-y; padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 40px calc(env(safe-area-inset-left) + 10px); }
+  #yours * { touch-action: pan-y; }
+  #yours button { position: sticky; top: 0; padding: 14px; color: #ffd23f; background: #000; }
+  #yours h1 { font-size: 20px; margin: 8px 14px; }
+  #yours p { margin: 8px 14px; color: #8c8c8c; }
+  #yours table { border-spacing: 14px 7px; font-size: 14px; }
+  #yours td { white-space: nowrap; }
+  #yours td:nth-child(1), #yours td:nth-child(4) { color: #8c8c8c; }
+  #yours td:nth-child(2) { text-align: right; }
+  #yours tr.top td:nth-child(2) { color: #ffd23f; }
   #over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
   #over.title { justify-content: flex-end; padding-bottom: 9vh; }
   #what { font-size: 28px; }
@@ -57,7 +69,7 @@
   #sign input { width: 190px; font: inherit; font-size: 16px; color: #ffd23f; background: #111; border: 2px solid #ffd23f; padding: 8px 10px; user-select: text; -webkit-user-select: text; touch-action: auto; }
   #sign button { border: 2px solid #ffd23f; color: #ffd23f; padding: 7px 12px; font-size: 14px; }
   #over:has(#tell:not([hidden])) { background: rgb(0 0 0 / .62); }
-  @media (max-width: 460px) { #best { font-size: 12px; } #best table { border-spacing: 6px 3px; } #best td:nth-child(2) { max-width: 116px; overflow: hidden; text-overflow: ellipsis; } #sign input { width: 150px; } }
+  @media (max-width: 460px) { #yours table { border-spacing: 7px; font-size: 12px; } #best { font-size: 12px; } #best table { border-spacing: 6px 3px; } #best td:nth-child(2) { max-width: 116px; overflow: hidden; text-overflow: ellipsis; } #sign input { width: 150px; } }
   @media (max-height: 460px) and (min-width: 640px) { #ends { flex-wrap: nowrap; gap: 14px 26px; } #tell { width: 330px; gap: 7px; } #tell button { padding: 6px 9px; font-size: 12px; } #sign input { width: 150px; padding: 5px 8px; } #sign button { padding: 6px 9px; font-size: 12px; } }
   @media (max-height: 460px) { #over { gap: 9px; padding: 10px; } #over.title { gap: 8px; padding: 10px 10px 3vh; } #over.title #what { font-size: 13px; } #over.title #best table { font-size: 13px; } #what { font-size: 22px; } #best { font-size: 12px; } #best table { border-spacing: 9px 1px; } #menu { padding: 6px 28px; } }
   #over.lists > * { display: none; }
@@ -83,6 +95,7 @@
   <div id="feels"><button type="button" aria-pressed="false">Too hard</button><button type="button" aria-pressed="false">Unfair</button><button type="button" aria-pressed="false">Confusing</button><button type="button" aria-pressed="false">Broken</button><button type="button" aria-pressed="false">Fun</button></div>
   <div><input id="words" maxlength="1000" autocomplete="off" placeholder="What happened?" aria-label="What happened?"><button>Send</button></div>
   <small id="fine">Runs are recorded, to make the game better.</small>
-</form></div><a id="news" href="changes.html">What's new</a><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
-<script type="module" src="page.js?v=839317da0b"></script>
+</form></div><div id="links"><a id="news" href="changes.html">What's new</a><button id="list_yours">Your runs</button></div><button id="hand">Buttons: right</button><button id="menu" hidden>Menu</button></div>
+<div id="yours" hidden><button>Back</button><h1>Your runs</h1><p></p><table></table></div>
+<script type="module" src="page.js?v=9cf3ec302f"></script>
 </html>
