@@ -25,6 +25,9 @@ What is new in Pong at https://juanm.dev/pong, by the day it came out.
 
 ### Changed
 
+- Bring one card home from each run, when it is over, instead of choosing cards again and again during the run. The further you get, the stronger the cards
+- Make the game much harder without cards, so that your deck is what gets you through
+- Put a new card into your deck by itself when there is room
 - Redesign the deck screen for a phone held sideways. It shows what is in your deck, how much room is left, and what the difficulty does
 - Give the cards a new look, with pictures
 - Let go of the sideways screen in the menu, so that your phone turns back

@@ -1,12 +1,12 @@
 // Shows the game of arcade/phone.blood in a browser, for fingers or for a mouse and keys.
-import { picture } from './art.js?v=d4d14e4c7e'
+import { picture } from './art.js?v=0ecd584152'
 
 const el = id => document.getElementById(id)
 const [canvas, over, what, go, keys, menu, pause] = ['screen', 'over', 'what', 'go', 'keys', 'menu', 'pause'].map(el)
 // In the order of BUTTONS in arcade/phone.blood.
 const pads = ['fire', 'roll', 'blast', 'burst', 'heal'].map(el)
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=d4d14e4c7e'))
+const { instance } = await WebAssembly.instantiateStreaming(fetch('pongout.wasm?v=0ecd584152'))
 const wasm = instance.exports
 wasm.__wasm_call_ctors?.()
 
@@ -313,7 +313,7 @@ function card(c, label = colors_of(c).map(k => KINDS[k].name).join(' and ')) {
 }
 function deal() {
   const held = cards_now(true)
-  choose.querySelector('h1').textContent = 'Choose a card'
+  choose.querySelector('h1').textContent = 'Keep one card'
   choose.querySelector('div').replaceChildren(...cards_now(false).map((c, i) => {
     const same = k => held.filter(h => colors_of(h).includes(k)).length
     const b = card(c, colors_of(c).map(k => KINDS[k].name + (same(k) ? ` ${same(k)}` : '')).join(', '))
@@ -328,7 +328,7 @@ function deal() {
     line.style.color = KINDS[k].color
     return line
   }))
-  el('none').textContent = 'No card, 2 hearts'
+  el('none').textContent = 'No card'
 }
 el('none').addEventListener('click', () => take(9))
 function take(n) {
@@ -338,26 +338,35 @@ function take(n) {
   ask(10 + n)
   keep_found()
 }
-/** What was chosen in any run can be in the deck of the next one. */
+/** The card that a run brought stays, and goes into the deck when there is room. */
 function keep_found() {
   const held = cards_now(true)
   if (!held.length && !wasm.phone_score(phone, tally.at, 16)) return
   const n = wasm.phone_score(phone, tally.at, 16)
   const [parts, , counts] = tally.view(n)
-  mine.found = [...new Set([...mine.found, ...held.map(c => c.name)])]
   if (counts) {
     mine.far = Math.max(mine.far, parts)
     if (parts === PARTS.length && mine.last !== run) { mine.last = run; mine.won++; mine.top = Math.max(mine.top, Math.min(brought.level + 1, 10)) }
   }
+  for (const c of held) {
+    if (mine.found.includes(c.name)) continue
+    mine.found.push(c.name)
+    if (weighs(mine.deck) + c.rank <= space()) mine.deck.push(c.name)
+  }
   keep_mine()
 }
-const space = () => wasm.phone_space(mine.far, mine.won)
+const space = () => wasm.phone_space(mine.far, mine.won, mine.found.length)
 const weighs = names => names.reduce((a, name) => a + (CARDS.find(c => c.name === name)?.rank ?? 0), 0)
 /** Puts the deck and the level into the next run. */
 function bring() {
-  const names = mine.deck.filter(name => mine.found.includes(name))
+  // What does not fit any more stays at home.
+  const names = []
+  for (const name of mine.deck) if (mine.found.includes(name) && weighs([...names, name]) <= space()) names.push(name)
+  mine.deck = names
+  const others = mine.found.filter(name => !names.includes(name))
+  const numbers = all => all.map(name => CARDS.findIndex(c => c.name === name)).filter(i => i >= 0)
   brought = { level: Math.min(mine.level, mine.top) }
-  const bytes = [brought.level, ...names.map(name => CARDS.findIndex(c => c.name === name)).filter(i => i >= 0)]
+  const bytes = [brought.level, numbers(names).length, ...numbers(names), ...numbers(others)]
   list.view(bytes.length).set(bytes)
   wasm.phone_brings(phone, list.at, bytes.length)
 }
@@ -406,7 +415,7 @@ function show_deck(tells = '') {
   el('colors').hidden = !have.length
   el('colors').replaceChildren(tab(-1, 'All', have.length), ...KINDS.flatMap((k, kind) => count(kind) ? [tab(kind, k.name, count(kind))] : []))
   const k = KINDS[shows]
-  el('about_color').textContent = !have.length ? 'Your cards will be here. Every card that you get in a run is yours to keep.' : k ? `${k.says}. ${k.works}` : ''
+  el('about_color').textContent = !have.length ? 'Your cards will be here. Every run brings you one, and the further you get the stronger it can be.' : k ? `${k.says}. ${k.works}` : ''
   el('cards').replaceChildren(...have.filter(c => shows < 0 || colors_of(c).includes(shows)).sort((a, b) => a.kind - b.kind).map(c => {
     const inside = mine.deck.includes(c.name)
     const b = card(c, inside ? 'In your deck' : c.rank > free ? 'No room: takes ' + places(c.rank) : 'Put in deck')
@@ -617,7 +626,7 @@ async function send_pieces() {
   try {
     while (pieces.length) {
       const [of, n, bytes] = pieces[0]
-      const about = new URLSearchParams({ n, player, game: 'pongout', version: 'd4d14e4c7e', touch: mouse ? 0 : 1 })
+      const about = new URLSearchParams({ n, player, game: 'pongout', version: '0ecd584152', touch: mouse ? 0 : 1 })
       const answer = await fetch(`${RUNS}${of}/tape?${about}`, { method: 'POST', body: bytes, keepalive: bytes.length < 60000 })
       // What it does not want now it will not want later either, but for a flood.
       if (answer.status === 429 || answer.status >= 500) break
